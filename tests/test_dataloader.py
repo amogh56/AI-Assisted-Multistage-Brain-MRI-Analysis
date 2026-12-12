@@ -35,6 +35,7 @@ class TestDataLoader(unittest.TestCase):
         self.assertEqual(t_img.dtype, torch.float32)
         self.assertEqual(t_mask.dtype, torch.float32)
 
+    @unittest.skipUnless(config.SEGMENTATION_DIR.is_dir(), "Requires local DATASET/Segmentation directory")
     def test_segmentation_dataset_item(self):
         ds = BrainTumorSegmentationDataset(
             root_dir=config.SEGMENTATION_DIR,
@@ -55,6 +56,7 @@ class TestDataLoader(unittest.TestCase):
         self.assertEqual(sample["image"].dtype, torch.float32)
         self.assertEqual(sample["mask"].dtype, torch.float32)
 
+    @unittest.skipUnless(config.SEGMENTATION_DIR.is_dir(), "Requires local DATASET/Segmentation directory")
     def test_segmentation_dataloaders_split(self):
         train_l, val_l, test_l = create_segmentation_dataloaders(
             root_dir=config.SEGMENTATION_DIR,

@@ -662,40 +662,48 @@ def get_sample_scans():
         },
     }
 
-    # Collect 1 sample from each segmentation class
+    # Collect 1 sample from each segmentation class (local DATASET first, bundled samples/ fallback)
+    bundled_dir = config.BASE_DIR / "samples"
+    bundled_map = {
+        "Glioma": bundled_dir / "glioma.png",
+        "Meningioma": bundled_dir / "meningioma.png",
+        "Pituitary tumor": bundled_dir / "pituitary.png",
+    }
+
     for cls_name in ["Glioma", "Meningioma", "Pituitary tumor"]:
         cls_dir = config.SEGMENTATION_DIR / cls_name
-        if cls_dir.is_dir():
-            scans = [p for p in cls_dir.glob("*.png") if not p.name.endswith("_mask.png")]
-            if scans:
-                meta = clinical_meta.get(cls_name, {})
-                samples.append({
-                    "id": f"seg_{cls_name.lower()}",
-                    "name": f"{cls_name} ({scans[0].name})",
-                    "filename": scans[0].name,
-                    "path": str(scans[0]),
-                    "category": cls_name,
-                    "expected": "Tumor Present",
-                    "description": meta.get("desc", cls_name),
-                    "anatomy": meta.get("anatomy", "Cerebral"),
-                    "thumbnail": _get_thumb(scans[0]),
-                })
+        scans = [p for p in cls_dir.glob("*.png") if not p.name.endswith("_mask.png")] if cls_dir.is_dir() else []
+        chosen = scans[0] if scans else (bundled_map[cls_name] if bundled_map[cls_name].is_file() else None)
+        if chosen is not None:
+            meta = clinical_meta.get(cls_name, {})
+            samples.append({
+                "id": f"seg_{cls_name.lower()}",
+                "name": f"{cls_name} ({chosen.name})",
+                "filename": chosen.name,
+                "path": str(chosen),
+                "category": cls_name,
+                "expected": "Tumor Present",
+                "description": meta.get("desc", cls_name),
+                "anatomy": meta.get("anatomy", "Cerebral"),
+                "thumbnail": _get_thumb(chosen),
+            })
 
     no_tumor_dir = config.CLASSIFICATION_TRAIN_DIR / "notumor"
-    if no_tumor_dir.is_dir():
-        scans = [p for p in no_tumor_dir.glob("*") if p.is_file() and not p.name.startswith(".")]
-        if scans:
-            samples.append({
-                "id": "healthy_scan",
-                "name": f"Healthy Control ({scans[0].name})",
-                "filename": scans[0].name,
-                "path": str(scans[0]),
-                "category": "Healthy",
-                "expected": "No Tumor",
-                "description": "Non-Neoplastic Brain",
-                "anatomy": "Normal Parenchyma",
-                "thumbnail": _get_thumb(scans[0]),
-            })
+    healthy_scans = [p for p in no_tumor_dir.glob("*") if p.is_file() and not p.name.startswith(".")] if no_tumor_dir.is_dir() else []
+    bundled_healthy = bundled_dir / "healthy.png"
+    chosen_healthy = healthy_scans[0] if healthy_scans else (bundled_healthy if bundled_healthy.is_file() else None)
+    if chosen_healthy is not None:
+        samples.append({
+            "id": "healthy_scan",
+            "name": f"Healthy Control ({chosen_healthy.name})",
+            "filename": chosen_healthy.name,
+            "path": str(chosen_healthy),
+            "category": "Healthy",
+            "expected": "No Tumor",
+            "description": "Non-Neoplastic Brain",
+            "anatomy": "Normal Parenchyma",
+            "thumbnail": _get_thumb(chosen_healthy),
+        })
 
     _samples_cache = samples
     return {"samples": samples}

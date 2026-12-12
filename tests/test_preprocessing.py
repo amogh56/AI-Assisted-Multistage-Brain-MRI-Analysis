@@ -92,6 +92,8 @@ class TestPreprocessing(unittest.TestCase):
         from src.preprocessing.mri_validator import validate_brain_mri
 
         sample_paths = list((config.CLASSIFICATION_TEST_DIR / "notumor").glob("*"))[:1]
+        if not sample_paths and (config.BASE_DIR / "samples" / "healthy.png").is_file():
+            sample_paths = [config.BASE_DIR / "samples" / "healthy.png"]
         if sample_paths:
             valid_scan = cv2.imread(str(sample_paths[0]), cv2.IMREAD_GRAYSCALE)
             is_valid, msg, diag = validate_brain_mri(valid_scan)

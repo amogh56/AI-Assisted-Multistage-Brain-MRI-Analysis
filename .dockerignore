@@ -1,0 +1,11 @@
+.git/
+venv/
+.venv/
+DATASET/
+Dataset.zip
+outputs/api_runs/
+outputs/neurovision.db*
+outputs/users.json
+__pycache__/
+*.pyc
+.DS_Store

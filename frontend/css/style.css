@@ -3,7 +3,10 @@
 @layer reset, base, components, responsive, print;
 
 @layer reset {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
   }
 
@@ -13,7 +16,9 @@
     overflow-x: clip;
   }
 
-  img, canvas, svg {
+  img,
+  canvas,
+  svg {
     display: block;
   }
 
@@ -22,7 +27,9 @@
     text-decoration: none;
   }
 
-  button, input, select {
+  button,
+  input,
+  select {
     font: inherit;
   }
 }
@@ -205,7 +212,9 @@
     background: var(--bg);
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: 'Space Grotesk', system-ui, sans-serif;
     margin: 0;
     line-height: 1.15;
@@ -239,7 +248,9 @@
     margin-block-start: 4px;
   }
 
-  button, .button, select {
+  button,
+  .button,
+  select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -289,15 +300,33 @@
     color: var(--accent-ink);
   }
 
-  .red { color: var(--red); }
-  .violet { color: var(--violet); }
-  .cyan { color: var(--cyan); }
-  .green { color: var(--green); }
-  .amber { color: var(--amber); }
-  .mono { font-family: 'JetBrains Mono', monospace; }
+  .red {
+    color: var(--red);
+  }
+
+  .violet {
+    color: var(--violet);
+  }
+
+  .cyan {
+    color: var(--cyan);
+  }
+
+  .green {
+    color: var(--green);
+  }
+
+  .amber {
+    color: var(--amber);
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
 }
 
 @layer components {
+
   /* Fixed Sidebar */
   aside {
     inline-size: var(--sidebar-width);
@@ -361,7 +390,7 @@
   }
 
   nav a,
-  .sidebottom > a,
+  .sidebottom>a,
   .sidebtn {
     display: flex;
     align-items: center;
@@ -381,14 +410,14 @@
   }
 
   nav a:hover,
-  .sidebottom > a:hover,
+  .sidebottom>a:hover,
   .sidebtn:hover:not(:disabled) {
     color: var(--cyan);
     background: var(--nav-hover-bg);
   }
 
   nav a[aria-current="page"],
-  .sidebottom > a[aria-current="page"],
+  .sidebottom>a[aria-current="page"],
   .sidebtn[aria-current="page"] {
     background: var(--nav-active-bg);
     color: var(--cyan);
@@ -465,7 +494,7 @@
     z-index: 15;
   }
 
-  header > div {
+  header>div {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -796,11 +825,11 @@
     transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
   }
 
-  .drop > div {
+  .drop>div {
     pointer-events: none;
   }
 
-  .drop > div label.button {
+  .drop>div label.button {
     pointer-events: auto;
   }
 
@@ -1012,7 +1041,8 @@
     font-size: 0.88rem;
   }
 
-  td, th {
+  td,
+  th {
     text-align: start;
     padding: 12px;
     border-block-end: 1px solid var(--line);
@@ -1201,7 +1231,9 @@
   }
 
   @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   /* Toasts */
@@ -1226,9 +1258,17 @@
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   }
 
-  .toast.success { border-inline-start-color: var(--green); }
-  .toast.warning { border-inline-start-color: var(--amber); }
-  .toast.error { border-inline-start-color: var(--red); }
+  .toast.success {
+    border-inline-start-color: var(--green);
+  }
+
+  .toast.warning {
+    border-inline-start-color: var(--amber);
+  }
+
+  .toast.error {
+    border-inline-start-color: var(--red);
+  }
 
   /* Invert Contrast Mode for Bone/Calcification Review */
   body.invert-mode canvas.imaging {
@@ -1285,12 +1325,12 @@
       padding-block-start: 8px;
     }
 
-    .sidebottom > * {
+    .sidebottom>* {
       inline-size: auto;
     }
 
     nav a,
-    .sidebottom > a,
+    .sidebottom>a,
     .sidebtn {
       white-space: nowrap;
     }
@@ -1392,6 +1432,7 @@
     .spinner {
       animation: none;
     }
+
     * {
       transition-duration: 0.01ms !important;
     }
@@ -1400,6 +1441,7 @@
 
 @layer print {
   @media print {
+
     aside,
     header .header-actions button,
     .controlbar,
@@ -1428,7 +1470,9 @@
       color: #0f172a;
     }
 
-    p, small, th {
+    p,
+    small,
+    th {
       color: #475569;
     }
   }

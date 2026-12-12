@@ -66,9 +66,11 @@ class TestFastAPIEndpoints(unittest.TestCase):
         self.assertIsInstance(samples, list)
         self.assertGreater(len(samples), 0)
 
-        # Upload a real Brain MRI scan when available (otherwise synthetic fallback)
+        # Upload a real Brain MRI scan when available (DATASET or bundled samples/)
         import config
         real_scans = list((config.CLASSIFICATION_TEST_DIR / "glioma").glob("*"))[:1]
+        if not real_scans and (config.BASE_DIR / "samples" / "glioma.png").is_file():
+            real_scans = [config.BASE_DIR / "samples" / "glioma.png"]
         if real_scans:
             with open(real_scans[0], "rb") as f:
                 img_bytes = io.BytesIO(f.read())
