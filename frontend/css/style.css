@@ -10,6 +10,7 @@
   body {
     margin: 0;
     min-block-size: 100dvh;
+    overflow-x: clip;
   }
 
   img, canvas, svg {
@@ -454,9 +455,10 @@
     min-block-size: 66px;
     border-block-end: 1px solid var(--line);
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 10px 12px;
     background: var(--header-bg);
     position: sticky;
     inset-block-start: 0;
@@ -465,8 +467,9 @@
 
   header > div {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     font-size: 0.85rem;
   }
 
@@ -1277,6 +1280,7 @@
 
     .sidebottom {
       display: flex;
+      overflow-x: auto;
       gap: 6px;
       padding-block-start: 8px;
     }
@@ -1295,8 +1299,24 @@
       margin-inline-start: 0;
     }
 
+    header {
+      padding: 10px 14px;
+    }
+
     header .header-crumb span {
       display: none;
+    }
+
+    header .header-actions {
+      gap: 8px;
+    }
+
+    #content {
+      padding: 16px 14px 14px;
+    }
+
+    .pageintro h1 {
+      font-size: clamp(1.45rem, 5.5vw, 2.05rem);
     }
 
     .hero {
@@ -1334,6 +1354,37 @@
 
     footer {
       flex-direction: column;
+      padding: 12px 14px 18px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    #header-status-pill {
+      display: none;
+    }
+
+    .param-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .toast-container {
+      inset-inline-start: 14px;
+      inset-inline-end: 14px;
+      inset-block-end: 14px;
+    }
+
+    .controlbar label {
+      inline-size: 100%;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      max-inline-size: 170px;
     }
   }
 

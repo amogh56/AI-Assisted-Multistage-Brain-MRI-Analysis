@@ -122,9 +122,10 @@ body {
 .auth-top-bar {
   inline-size: 100%;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
   margin-block-end: 18px;
 }
 
@@ -598,6 +599,16 @@ body {
     transform: none;
     opacity: 1;
     filter: none;
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 14px;
+  }
+
+  .auth-wrapper .credentials-panel {
+    padding: 26px 18px;
   }
 }
 
