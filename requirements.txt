@@ -1,0 +1,12 @@
+torch
+torchvision
+monai
+nibabel
+numpy
+opencv-python
+matplotlib
+fastapi
+uvicorn
+python-multipart
+streamlit
+httpx

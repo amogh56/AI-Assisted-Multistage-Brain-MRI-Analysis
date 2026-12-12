@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f7fa">
+  <title>NeuroVision AI · Sign In &amp; Register</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+  <script>
+    try {
+      const t = localStorage.getItem('neurovision-theme-v3') || 'light';
+      document.documentElement.dataset.theme = ['light', 'dark', 'emerald', 'violet'].includes(t) ? t : 'light';
+    } catch (e) {
+      document.documentElement.dataset.theme = 'light';
+    }
+  </script>
+  <link rel="stylesheet" href="/static/css/auth.css?v=2.2.0">
+  <script defer src="/static/js/auth.js?v=2.2.0"></script>
+</head>
+
+<body>
+  <main class="auth-stage">
+    <div class="auth-top-bar">
+      <div class="auth-brand-bar">
+        <span class="auth-mark" aria-hidden="true">✳</span>
+        <span>NeuroVision <em>AI</em> · Research Workstation</span>
+      </div>
+      <select id="theme-select" class="theme-select" aria-label="Color theme">
+        <option value="light">Hospital Light</option>
+        <option value="dark">Clinical Slate</option>
+        <option value="emerald">Surgical Sage</option>
+        <option value="violet">Obsidian Violet</option>
+      </select>
+    </div>
+
+    <div class="auth-wrapper" id="auth-wrapper">
+      <div class="background-shape" aria-hidden="true"></div>
+      <div class="secondary-shape" aria-hidden="true"></div>
+
+      <!-- Sign In Panel -->
+      <section class="credentials-panel signin" aria-labelledby="signin-heading">
+        <h1 class="slide-element" id="signin-heading">Login</h1>
+        <form id="signin-form" novalidate>
+          <div class="field-wrapper slide-element">
+            <input
+              type="text"
+              id="login-username"
+              name="username"
+              placeholder=" "
+              autocomplete="username"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+              enterkeyhint="next"
+              required
+            >
+            <label for="login-username">Username or Email</label>
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+
+          <div class="field-wrapper slide-element">
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              placeholder=" "
+              autocomplete="current-password"
+              enterkeyhint="done"
+              required
+            >
+            <label for="login-password">Password</label>
+            <button type="button" class="toggle-pw" data-target="login-password" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+
+          <div class="auth-status slide-element" id="signin-status" role="alert" aria-live="polite"></div>
+
+          <div class="field-wrapper btn-field slide-element">
+            <button class="submit-button" type="submit">Sign In</button>
+          </div>
+
+          <div class="switch-link slide-element">
+            <p>Don't have an account? <button type="button" class="link-btn register-trigger">Sign Up</button></p>
+          </div>
+        </form>
+      </section>
+
+      <div class="welcome-section signin" aria-hidden="true">
+        <h2 class="slide-element">WELCOME BACK!</h2>
+        <p class="slide-element">Multistage Brain MRI Triage, U-Net Segmentation &amp; Explainable AI.</p>
+      </div>
+
+      <!-- Sign Up Panel -->
+      <section class="credentials-panel signup" aria-labelledby="signup-heading">
+        <h2 class="slide-element" id="signup-heading">Register</h2>
+        <form id="signup-form" novalidate>
+          <div class="field-wrapper slide-element">
+            <input
+              type="text"
+              id="reg-username"
+              name="username"
+              placeholder=" "
+              autocomplete="username"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+              enterkeyhint="next"
+              required
+            >
+            <label for="reg-username">Username</label>
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+
+          <div class="field-wrapper slide-element">
+            <input
+              type="email"
+              id="reg-email"
+              name="email"
+              placeholder=" "
+              autocomplete="email"
+              spellcheck="false"
+              enterkeyhint="next"
+              required
+            >
+            <label for="reg-email">Email</label>
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
+          </div>
+
+          <div class="field-wrapper slide-element">
+            <input
+              type="password"
+              id="reg-password"
+              name="new-password"
+              placeholder=" "
+              autocomplete="new-password"
+              enterkeyhint="done"
+              required
+            >
+            <label for="reg-password">Password</label>
+            <button type="button" class="toggle-pw" data-target="reg-password" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+
+          <div class="auth-status slide-element" id="signup-status" role="alert" aria-live="polite"></div>
+
+          <div class="field-wrapper btn-field slide-element">
+            <button class="submit-button" type="submit">Create Account</button>
+          </div>
+
+          <div class="switch-link slide-element">
+            <p>Already have an account? <button type="button" class="link-btn login-trigger">Sign In</button></p>
+          </div>
+        </form>
+      </section>
+
+      <div class="welcome-section signup" aria-hidden="true">
+        <h2 class="slide-element">WELCOME!</h2>
+        <p class="slide-element">Create a researcher account to access the MRI diagnostic workstation.</p>
+      </div>
+    </div>
+
+    <div class="auth-hint">
+      Default Researcher Access: <code>admin</code> / <code>neurovision</code> · or register a new account
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>NeuroVision AI · Department of AI &amp; Machine Learning · BGMIT Mudhol (VTU Belagavi)</p>
+  </footer>
+</body>
+
+</html>

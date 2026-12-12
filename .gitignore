@@ -1,0 +1,22 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.pytest_cache/
+
+# OS & Editor Artifacts
+.DS_Store
+*.swp
+.vscode/
+
+# Large Datasets & Model Checkpoints (>100 MB GitHub limit)
+DATASET/
+Dataset.zip
+checkpoints/*.pth
+
+# Runtime User Accounts, Sessions & Scan Outputs
+outputs/api_runs/
+outputs/neurovision.db*
+outputs/users.json

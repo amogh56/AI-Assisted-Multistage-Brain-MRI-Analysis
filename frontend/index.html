@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="NeuroVision AI — Multistage Brain MRI Research Workstation for Tumor Detection, U-Net Segmentation, Quantitative Volumetry and Grad-CAM Explainability.">
+  <meta name="theme-color" content="#f4f7fa">
+  <title>NeuroVision AI · Research Workstation</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+  <script>
+    try {
+      const t = localStorage.getItem('neurovision-theme-v3') || 'light';
+      document.documentElement.dataset.theme = ['light', 'dark', 'emerald', 'violet'].includes(t) ? t : 'light';
+    } catch (e) {
+      document.documentElement.dataset.theme = 'light';
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/static/css/style.css?v=3.8.0">
+  <script defer src="/static/js/research.js?v=3.8.0"></script>
+  <script defer src="/static/js/main.js?v=3.8.0"></script>
+</head>
+
+<body>
+  <!-- Accessible Live Toast Region -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Left Navigation Sidebar -->
+  <aside aria-label="Workspace navigation">
+    <a class="brand" href="#dashboard">
+      <b class="mark" aria-hidden="true">✳</b>
+      <span>NeuroVision <em>AI</em><small>RESEARCH WORKSTATION</small></span>
+    </a>
+
+    <div class="navgroup" id="nav-heading">WORKSPACE</div>
+    <nav id="nav" aria-labelledby="nav-heading"></nav>
+
+    <div class="sidebottom">
+      <button type="button" data-page="assistant" data-nav="assistant" class="sidebtn">
+        <span aria-hidden="true">✧</span>
+        <span>Neuro Assistant</span>
+      </button>
+      <a href="#about" data-nav="about">
+        <span aria-hidden="true">ⓘ</span>
+        <span>Research notebook</span>
+      </a>
+      <div class="mode" role="status" aria-live="polite">
+        <i id="side-status-dot" aria-hidden="true"></i>
+        <span>
+          <strong id="side-status-title">PyTorch Pipeline</strong>
+          <small id="device-status">Connecting to backend…</small>
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Shell -->
+  <main id="main-shell">
+    <header>
+      <div class="header-crumb">
+        <span>Research Workspace</span>
+        <strong id="crumb"> / Dashboard</strong>
+      </div>
+      <div class="header-actions">
+        <select id="theme-select" class="theme-select" aria-label="Color theme">
+          <option value="light">Hospital Light</option>
+          <option value="dark">Clinical Slate</option>
+          <option value="emerald">Surgical Sage</option>
+          <option value="violet">Obsidian Violet</option>
+        </select>
+        <span class="demo" id="header-status-pill">
+          <i aria-hidden="true"></i>
+          <span id="header-case-pill">Ready · ResNet-18 + U-Net</span>
+        </span>
+        <button type="button" class="primary" data-page="upload">＋ New analysis</button>
+        <span class="demo" id="user-badge" title="Signed-in account">Researcher</span>
+        <button type="button" id="btn-logout" title="Sign out of NeuroVision AI">Sign out</button>
+      </div>
+    </header>
+
+    <!-- Dynamic View Outlet -->
+    <div id="content" tabindex="-1"></div>
+
+    <footer>
+      <span>NeuroVision AI · Multistage Brain MRI Research Workstation · BGMIT Mudhol (VTU Belagavi)</span>
+      <span>Academic research prototype · Department of AI &amp; Machine Learning</span>
+    </footer>
+  </main>
+
+  <!-- Full-Resolution Viewport Lightbox Modal -->
+  <dialog id="lightbox-modal" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-head">
+      <h2 id="lightbox-title">Diagnostic Viewport</h2>
+      <form method="dialog">
+        <button type="submit" class="lightbox-close" aria-label="Close expanded viewport">✕</button>
+      </form>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" alt="Expanded MRI diagnostic scan view">
+    </div>
+  </dialog>
+
+  <!-- Processing Overlay -->
+  <div id="loader" class="loader-overlay" hidden aria-hidden="true" role="status" aria-live="assertive">
+    <div class="loader-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <strong>Running Multistage Inference</strong>
+        <p id="loader-msg">Preprocessing MRI volume and loading PyTorch weights…</p>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

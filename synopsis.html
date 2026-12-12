@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Project Synopsis — AI-Assisted Multistage Brain MRI Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-dark: #0f172a;
+      --secondary: #0284c7;
+      --accent: #2563eb;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --bg-light: #f8fafc;
+      --card-bg: #ffffff;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+      background-color: #f1f5f9;
+      line-height: 1.6;
+      font-size: 13.5px;
+      padding: 30px 15px;
+    }
+
+    .document-container {
+      max-width: 950px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      padding: 50px 60px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Print Controls */
+    .no-print-bar {
+      max-width: 950px;
+      margin: 0 auto 20px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+    }
+
+    .btn-print {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn-print:hover {
+      background: #1d4ed8;
+    }
+
+    /* Institution Header */
+    .inst-header {
+      text-align: center;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 18px;
+      margin-bottom: 25px;
+    }
+
+    .sangha-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #1e3a8a;
+      text-transform: uppercase;
+    }
+
+    .college-name {
+      font-family: 'Cinzel', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 4px 0;
+      letter-spacing: 0.5px;
+    }
+
+    .affiliation {
+      font-size: 11px;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    .contact-info {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .dept-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0369a1;
+      margin-top: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    /* Title Block */
+    .project-title-box {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      border-left: 5px solid #0284c7;
+      padding: 18px 24px;
+      border-radius: 6px;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .synopsis-badge {
+      display: inline-block;
+      background: #0284c7;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .project-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.4;
+    }
+
+    /* Section Headings */
+    h2 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #1e3a8a;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin: 26px 0 14px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h3 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0369a1;
+      margin: 16px 0 8px 0;
+    }
+
+    p {
+      margin-bottom: 10px;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 8px 0 14px 22px;
+    }
+
+    li {
+      margin-bottom: 5px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px 0;
+      font-size: 12px;
+      background: #ffffff;
+    }
+
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    .table-team th {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .usn-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    /* Flowchart Container */
+    .flowchart-wrapper {
+      margin: 20px 0;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      border: 1px solid #334155;
+      text-align: center;
+    }
+
+    .flowchart-wrapper svg {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    .figure-caption {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      text-align: center;
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* Formulas & Code */
+    .formula-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid #0284c7;
+      padding: 10px 16px;
+      margin: 10px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #0f172a;
+      border-radius: 4px;
+    }
+
+    /* Stage Cards */
+    .stage-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      border-left: 4px solid #3b82f6;
+    }
+
+    .stage-card h4 {
+      font-size: 13.5px;
+      color: #1e3a8a;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    /* Signatures Section */
+    .sig-section {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 2px solid #e2e8f0;
+      page-break-inside: avoid;
+    }
+
+    .sig-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 30px;
+      margin-top: 25px;
+    }
+
+    .sig-box {
+      border: 1px dashed #cbd5e1;
+      padding: 14px;
+      border-radius: 6px;
+      background: #f8fafc;
+    }
+
+    .sig-line {
+      margin-top: 40px;
+      border-top: 1px solid #475569;
+      padding-top: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .sig-title {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+        font-size: 11.5pt;
+        line-height: 1.45;
+      }
+      .no-print-bar {
+        display: none !important;
+      }
+      .document-container {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      .flowchart-wrapper {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        padding: 8px;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+      tr, td, th {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- No-Print Action Bar -->
+  <div class="no-print-bar">
+    <div>
+      <strong>BGMITM Mini Project Synopsis</strong> &nbsp;|&nbsp; 
+      <span style="color: #94a3b8; font-size: 12px;">VTU Department of AIML Document</span>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn-print" onclick="window.print()">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"/>
+          <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2H5zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4V3zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2H5zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/>
+        </svg>
+        Print / Save as PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="document-container">
+    
+    <!-- Institutional Header -->
+    <header class="inst-header">
+      <div class="sangha-name">B.V.V. Sangha’s</div>
+      <div class="college-name">Biluru Gurubasava Mahaswamiji Institute of Technology, Mudhol</div>
+      <div class="affiliation">
+        (Recognized by Govt. of Karnataka &amp; AICTE New Delhi, Affiliated to Visvesvaraya Technological University, Belagavi)
+      </div>
+      <div class="contact-info">
+        Phone: 08350-454452 &nbsp;|&nbsp; Website: <strong>www.bgmitm.ac.in</strong>
+      </div>
+      <div class="dept-title">
+        Department of Artificial Intelligence and Machine Learning
+      </div>
+    </header>
+
+    <!-- Project Title -->
+    <div class="project-title-box">
+      <div class="synopsis-badge">Mini Project Synopsis</div>
+      <div class="project-title">
+        AI-Assisted Multistage Brain MRI Analysis Using Deep Learning for Tumor Detection, Segmentation, Quantification and Explainable Visualization
+      </div>
+    </div>
+
+    <!-- Team Members Table -->
+    <h2>Team Members</h2>
+    <table class="table-team">
+      <thead>
+        <tr>
+          <th style="width: 18%;">Designation</th>
+          <th style="width: 32%;">Student Name</th>
+          <th style="width: 25%;">USN</th>
+          <th style="width: 25%;">Mobile Number</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Team Leader</strong></td>
+          <td><strong>Bhagyashree Ninganoor</strong></td>
+          <td><span class="usn-code">2LB24AI010</span></td>
+          <td>7353714873</td>
+        </tr>
+        <tr>
+          <td>Team Member</td>
+          <td><strong>Rakshita Patil</strong></td>
+          <td><span class="usn-code">2LB24AI029</span></td>
+          <td>8296959934</td>
+        </tr>
+        <tr>
+          <td>Team Member</td>
+          <td><strong>Amogh Yalameli</strong></td>
+          <td><span class="usn-code">2LB24AI003</span></td>
+          <td>6360238688</td>
+        </tr>
+        <tr>
+          <td>Team Member</td>
+          <td><strong>Karthik Beerannavar</strong></td>
+          <td><span class="usn-code">2LB24AI017</span></td>
+          <td>8792005093</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 1. Literature Survey -->
+    <h2>1. Literature Survey</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 6%;">Sl.</th>
+          <th style="width: 20%;">Author(s) &amp; Year</th>
+          <th style="width: 24%;">Methodology</th>
+          <th>Description &amp; Key Findings</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">1</td>
+          <td><strong>Pereira et al. (2016)</strong></td>
+          <td>Convolutional Neural Network (CNN)</td>
+          <td>Proposed a CNN-based method for brain tumor segmentation using MRI images and intensity-based data augmentation. Demonstrated the power of small 3×3 kernels for brain lesion localization.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">2</td>
+          <td><strong>Ronneberger et al. (2015)</strong></td>
+          <td>U-Net Architecture</td>
+          <td>Introduced the U-Net architecture for biomedical image segmentation. The symmetric encoder-decoder hierarchy and residual skip connections enable precise spatial localization of tumor boundaries.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">3</td>
+          <td><strong>Havaei et al. (2017)</strong></td>
+          <td>Deep Neural Network (DNN)</td>
+          <td>Developed a deep-learning model combining local and global feature extraction pathways to improve multi-class brain tumor segmentation in MRI scans.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">4</td>
+          <td><strong>Kamnitsas et al. (2017)</strong></td>
+          <td>3D CNN &amp; Conditional Random Field (CRF)</td>
+          <td>Proposed a multi-scale 3D CNN (DeepMedic) combined with a CRF post-processing module to incorporate 3D spatial and contextual information for brain lesion delineation.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">5</td>
+          <td><strong>Işın et al. (2016)</strong></td>
+          <td>Deep-Learning Review</td>
+          <td>Comprehensive review of deep learning techniques for automated brain tumor analysis, highlighting the severe inter-rater variability and time constraints of manual delineation.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">6</td>
+          <td><strong>Isensee et al. (2021)</strong></td>
+          <td>nnU-Net Framework</td>
+          <td>Introduced an automated biomedical segmentation framework that dynamically adapts preprocessing, network configuration, and training hyperparameters without manual intervention.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">7</td>
+          <td><strong>Selvaraju et al. (2017)</strong></td>
+          <td>Grad-CAM</td>
+          <td>Introduced gradient-weighted class activation mapping (Grad-CAM) to generate visual heatmaps of CNN attention, providing explainability for tumor classification decisions.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">8</td>
+          <td><strong>Menze et al. (2015)</strong></td>
+          <td>BRATS Benchmark</td>
+          <td>Presented a landmark multimodal study of brain tumor analysis and created the standardized Brain Tumor Image Segmentation Benchmark for systematic algorithmic comparison.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>1.1 Overall Summary</h3>
+    <p>
+      The literature survey demonstrates that deep-learning techniques, particularly Convolutional Neural Networks (CNNs) and U-Net encoder-decoder architectures, represent the state-of-the-art for brain tumor detection and segmentation on Magnetic Resonance Imaging (MRI). Automated frameworks such as nnU-Net emphasize the critical importance of standardized preprocessing, while Grad-CAM provides vital visual transparency to build clinician trust. These studies establish a solid theoretical and practical foundation for building an end-to-end multi-task neuro-oncology workflow.
+    </p>
+
+    <h3>1.2 Research Gap</h3>
+    <p>
+      Despite impressive advancements, existing academic systems overwhelmingly concentrate on <strong>only one isolated task</strong>—such as either tumor classification (*Tumor vs. Non-Tumor*) or pixel-level segmentation. Very few platforms integrate:
+    </p>
+    <ul>
+      <li>An initial high-sensitivity <strong>screening triage stage</strong> to filter out healthy scans before computationally expensive segmentation is triggered.</li>
+      <li>Actual <strong>physical volumetric quantification ($cm^3$)</strong> and anatomical cross-sectional area ($cm^2$) derived directly from acquisition voxel dimensions ($\Delta x, \Delta y, \Delta z$).</li>
+      <li><strong>Explainable AI (Grad-CAM)</strong> integrated alongside segmentation to verify that model attention aligns with biological pathology.</li>
+      <li>A unified, deployable, full-stack clinical workstation combining a <strong>FastAPI backend</strong> with dual accessible interfaces (Streamlit and modern Web UI).</li>
+    </ul>
+    <p>
+      The proposed project overcomes these limitations by integrating preprocessing, rapid screening, precision segmentation, volumetric morphometry, and explainable visualization into a single unified clinical pipeline.
+    </p>
+
+    <!-- 2. Objectives -->
+    <h2>2. Objectives</h2>
+    <h3>2.1 Main Objective</h3>
+    <p>
+      To develop an <strong>AI-assisted multistage brain MRI analysis system</strong> that can automatically detect brain tumors, segment lesion boundaries at pixel-level precision, estimate physical tumor volume in $cm^3$, and provide explainable Grad-CAM visualizations within an interactive clinical dashboard.
+    </p>
+
+    <h3>2.2 Specific Objectives</h3>
+    <ol>
+      <li>To preprocess brain MRI scans using Otsu morphological skull-stripping (removing non-brain skull/scalp), spatial resampling to $256 \times 256$, and foreground Z-score intensity normalization.</li>
+      <li>To develop and train a deep CNN / ResNet-18 triage model for tumor screening with near-zero false negatives (high sensitivity).</li>
+      <li>To implement a 2D U-Net model with residual skip connections and compound Dice + BCE loss for precise lesion boundary segmentation.</li>
+      <li>To calculate quantitative tumor volume ($cm^3$), cross-sectional area ($cm^2$), centroid coordinates, and maximum diameter from segmented masks using spatial voxel spacing.</li>
+      <li>To generate Grad-CAM heatmaps overlaid on original MRI scans for visual explainability and clinician verification.</li>
+      <li>To integrate the complete pipeline into a full-stack dashboard featuring a high-performance FastAPI backend with Streamlit and modern Web user interfaces.</li>
+      <li>To rigorously evaluate system performance using Accuracy, Recall/Sensitivity, Specificity, F1-Score, and Dice Similarity Coefficient (DSC).</li>
+    </ol>
+
+    <!-- 3. Methodology -->
+    <h2>3. Methodology</h2>
+    <p>
+      The proposed system executes through a sequential six-stage deep learning pipeline:
+    </p>
+
+    <div class="stage-card">
+      <h4>Stage 1: Data Ingestion and Preprocessing</h4>
+      <p>
+        Brain MRI scans (PNG, DICOM, NIfTI) are ingested and standardized. Key operations include:
+      </p>
+      <ul>
+        <li><strong>Skull Stripping:</strong> Automated Otsu thresholding coupled with elliptical morphological opening and closing to isolate intracranial brain tissue and eliminate bone/scalp tissue.</li>
+        <li><strong>Spatial Resampling:</strong> Scans are normalized to $256 \times 256$ pixels using bilinear interpolation for scans and nearest-neighbor interpolation for masks.</li>
+        <li><strong>Z-Score Intensity Normalization:</strong> Standardizes pixel intensity distributions across heterogeneous MRI scanners:
+          <div class="formula-box">I_norm(x, y) = [ I(x, y) - μ_fg ] / [ σ_fg + ε ]</div>
+        </li>
+        <li><strong>Data Augmentation:</strong> Random rotations ($\pm 15^\circ$), flips, and scaling applied during model training.</li>
+      </ul>
+    </div>
+
+    <div class="stage-card">
+      <h4>Stage 2: Tumor Detection and Triage Screening</h4>
+      <p>
+        A lightweight deep convolutional neural network (modified ResNet-18) rapidly screens the standardized scan to ascertain if a lesion is present:
+      </p>
+      <ul>
+        <li><strong>Output:</strong> Binary triage probability $P(\text{Tumor})$ and clinical decision.</li>
+        <li><strong>Triage Gate:</strong> Scans predicted as non-pathological ($P < 0.50$) are labeled as Normal, saving compute resources and preventing false-positive segmentations. Scans flagged as suspicious ($P \ge 0.50$) trigger the diagnostic cascade.</li>
+      </ul>
+    </div>
+
+    <div class="stage-card">
+      <h4>Stage 3: Precision Tumor Segmentation</h4>
+      <p>
+        Suspicious scans are passed to a 2D U-Net featuring 4 encoder downsampling blocks, a 1024-channel bottleneck, and 4 decoder upsampling blocks with high-resolution skip connections. Trained with a compound Dice + Binary Cross-Entropy loss:
+      </p>
+      <div class="formula-box">Loss_Total = α · Loss_Dice + β · Loss_BCE, &nbsp; where Loss_Dice = 1 - [2 Σ(p·g) + ε] / [Σ p² + Σ g² + ε]</div>
+      <p>Generates a calibrated pixel-level mask $M(x, y)$ outlining tumor boundaries.</p>
+    </div>
+
+    <div class="stage-card">
+      <h4>Stage 4: Quantitative Tumor Volumetry</h4>
+      <p>
+        The segmentation mask is converted into clinically actionable volumetric measurements:
+      </p>
+      <ul>
+        <li><strong>Voxel Volume:</strong> Calculated from spatial acquisition metadata:
+          <div class="formula-box">Voxel Volume = Δx × Δy × Δz  (mm³)</div>
+        </li>
+        <li><strong>Tumor Volume:</strong> Aggregates positive voxels and converts to cubic centimeters ($cm^3$):
+          <div class="formula-box">Tumor Volume (cm³) = [ Number of Tumor Voxels × Voxel Volume ] / 1000</div>
+        </li>
+        <li><strong>Morphometrics:</strong> Computes cross-sectional area ($cm^2$), spatial centroid $(C_x, C_y)$, and maximum Feret lesion diameter.</li>
+      </ul>
+    </div>
+
+    <div class="stage-card">
+      <h4>Stage 5: Explainable Visualization (Grad-CAM)</h4>
+      <p>
+        Grad-CAM tracks backpropagated gradients to the final convolutional feature maps:
+      </p>
+      <div class="formula-box">α_k^c = (1/Z) Σ_i Σ_j (∂y^c / ∂A_ij^k), &nbsp;&nbsp; L_Grad-CAM = ReLU( Σ_k α_k^c A^k )</div>
+      <p>
+        The resulting gradient map is upsampled to $256 \times 256$, mapped via `JET` pseudo-color, and blended with the raw anatomical MRI slice ($\alpha = 0.5$) for direct visual validation.
+      </p>
+    </div>
+
+    <div class="stage-card">
+      <h4>Stage 6: Full-Stack Clinical Dashboard</h4>
+      <p>
+        Integrated into an asynchronous high-performance <strong>FastAPI</strong> microservice providing REST endpoints (`/analyze`, `/samples`, `/health`). Dual frontends are provided:
+      </p>
+      <ul>
+        <li><strong>Streamlit Clinical Workstation:</strong> Radiologist control panel with customizable slice parameters, sensitivity sliders, and volumetric cards.</li>
+        <li><strong>Glassmorphic Web App:</strong> Clean dark-mode interface with drag-and-drop file ingestion, rapid sample evaluation, and a 4-panel synchronized diagnostic viewport.</li>
+      </ul>
+    </div>
+
+    <!-- 3.1 Flowchart -->
+    <h2>3.1 System Flowchart</h2>
+    <div class="flowchart-wrapper">
+      <!-- Embedded SVG Flowchart -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="100%" height="auto">
+        <defs>
+          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0f172a" />
+            <stop offset="100%" stop-color="#1e293b" />
+          </linearGradient>
+          <linearGradient id="inputGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#3b82f6" /><stop offset="100%" stop-color="#1d4ed8" />
+          </linearGradient>
+          <linearGradient id="prepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0ea5e9" /><stop offset="100%" stop-color="#0369a1" />
+          </linearGradient>
+          <linearGradient id="triageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#8b5cf6" /><stop offset="100%" stop-color="#6d28d9" />
+          </linearGradient>
+          <linearGradient id="segGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#10b981" /><stop offset="100%" stop-color="#047857" />
+          </linearGradient>
+          <linearGradient id="volGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f59e0b" /><stop offset="100%" stop-color="#b45309" />
+          </linearGradient>
+          <linearGradient id="xaiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ec4899" /><stop offset="100%" stop-color="#be185d" />
+          </linearGradient>
+          <linearGradient id="dashGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6366f1" /><stop offset="100%" stop-color="#4338ca" />
+          </linearGradient>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#94a3b8" />
+          </marker>
+          <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399" />
+          </marker>
+          <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#c084fc" />
+          </marker>
+        </defs>
+        <rect width="1200" height="780" rx="14" fill="url(#bgGrad)" stroke="#334155" stroke-width="1.5" />
+        <text x="600" y="42" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="22px" fill="#f8fafc">AI-Assisted Multistage Brain MRI Analysis Architecture</text>
+        <text x="600" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13px" fill="#94a3b8">Figure 3.1: Sequential Flowchart of the Proposed Detection, Segmentation, Volumetry &amp; Explainability Pipeline</text>
+        <line x1="80" y1="80" x2="1120" y2="80" stroke="#334155" stroke-width="1" />
+        
+        <!-- Nodes -->
+        <g transform="translate(60, 110)">
+          <rect width="210" height="110" rx="12" fill="url(#inputGrad)" stroke="#60a5fa" stroke-width="1.5" />
+          <text x="105" y="28" text-anchor="middle" font-size="10px" font-weight="700" fill="#cbd5e1">DATA INGESTION</text>
+          <text x="105" y="50" text-anchor="middle" font-size="14px" font-weight="700" fill="#fff">Raw Brain MRI Scans</text>
+          <text x="105" y="72" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• DICOM, NIfTI, PNG</text>
+          <text x="105" y="89" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Glioma, Meningioma, Pituitary</text>
+          <text x="105" y="104" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Healthy Intracranial Scans</text>
+        </g>
+        <line x1="270" y1="165" x2="330" y2="165" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowCyan)" />
+        <g transform="translate(330, 105)">
+          <rect width="230" height="120" rx="12" fill="url(#prepGrad)" stroke="#38bdf8" stroke-width="1.5" />
+          <text x="115" y="26" text-anchor="middle" font-size="10px" font-weight="700" fill="#cbd5e1">STAGE 1: PREPROCESSING</text>
+          <text x="115" y="48" text-anchor="middle" font-size="14px" font-weight="700" fill="#fff">Standardization</text>
+          <text x="115" y="70" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Otsu Skull-Stripping</text>
+          <text x="115" y="86" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Resampling: 256 × 256</text>
+          <text x="115" y="102" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Foreground Z-Score Norm</text>
+          <text x="115" y="116" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Data Augmentation</text>
+        </g>
+        <line x1="560" y1="165" x2="630" y2="165" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowCyan)" />
+        <g transform="translate(630, 105)">
+          <rect width="240" height="120" rx="12" fill="url(#triageGrad)" stroke="#c084fc" stroke-width="1.5" />
+          <text x="120" y="26" text-anchor="middle" font-size="10px" font-weight="700" fill="#cbd5e1">STAGE 2: TUMOR DETECTION</text>
+          <text x="120" y="48" text-anchor="middle" font-size="14px" font-weight="700" fill="#fff">Rapid Triage Model</text>
+          <text x="120" y="70" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Deep CNN / ResNet-18</text>
+          <text x="120" y="86" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• BCE with Logits Loss</text>
+          <text x="120" y="102" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Output: P(Tumor) Probability</text>
+          <text x="120" y="116" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Zero False Negative Recall</text>
+        </g>
+        <line x1="870" y1="165" x2="940" y2="165" stroke="#c084fc" stroke-width="2.5" marker-end="url(#arrowPurple)" />
+        <g transform="translate(940, 115)">
+          <polygon points="80,0 160,50 80,100 0,50" fill="#334155" stroke="#f59e0b" stroke-width="2.5" />
+          <text x="80" y="46" text-anchor="middle" font-size="12px" font-weight="700" fill="#fff">Tumor</text>
+          <text x="80" y="64" text-anchor="middle" font-size="12px" font-weight="700" fill="#fff">Detected?</text>
+        </g>
+        <path d="M 1020 115 L 1020 70 L 1100 70" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow)" />
+        <text x="1035" y="100" font-size="11px" font-weight="700" fill="#ef4444">NO</text>
+        <g transform="translate(1030, 45)">
+          <rect width="140" height="52" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+          <text x="70" y="24" text-anchor="middle" font-size="12px" font-weight="700" fill="#94a3b8">Normal / Healthy</text>
+          <text x="70" y="40" text-anchor="middle" font-size="10.5px" fill="#cbd5e1">Discharge / Archive</text>
+        </g>
+        <path d="M 1020 215 L 1020 290" fill="none" stroke="#34d399" stroke-width="3" marker-end="url(#arrowGreen)" />
+        <text x="1035" y="255" font-size="11px" font-weight="700" fill="#34d399">YES</text>
+        <line x1="390" y1="290" x2="1020" y2="290" stroke="#34d399" stroke-width="2.5" />
+        <line x1="390" y1="290" x2="390" y2="340" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowGreen)" />
+        <line x1="900" y1="290" x2="900" y2="340" stroke="#ec4899" stroke-width="2.5" marker-end="url(#arrow)" />
+        
+        <!-- Stage 3 Segmentation -->
+        <g transform="translate(260, 340)">
+          <rect width="260" height="135" rx="12" fill="url(#segGrad)" stroke="#34d399" stroke-width="1.5" />
+          <text x="130" y="26" text-anchor="middle" font-size="10px" font-weight="700" fill="#cbd5e1">STAGE 3: SEGMENTATION</text>
+          <text x="130" y="48" text-anchor="middle" font-size="14px" font-weight="700" fill="#fff">Precision U-Net Model</text>
+          <text x="130" y="70" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Encoder-Decoder + Skips</text>
+          <text x="130" y="88" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Compound Dice + BCE Loss</text>
+          <text x="130" y="106" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Pixel-Level Lesion Mask</text>
+          <text x="130" y="122" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Calibrated Boundary Delineation</text>
+        </g>
+        <line x1="390" y1="475" x2="390" y2="525" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowGreen)" />
+        
+        <!-- Stage 4 Volumetry -->
+        <g transform="translate(260, 525)">
+          <rect width="260" height="135" rx="12" fill="url(#volGrad)" stroke="#fbbf24" stroke-width="1.5" />
+          <text x="130" y="26" text-anchor="middle" font-size="10px" font-weight="700" fill="#cbd5e1">STAGE 4: VOLUMETRY</text>
+          <text x="130" y="48" text-anchor="middle" font-size="14px" font-weight="700" fill="#fff">Morphometry Engine</text>
+          <text x="130" y="70" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Spatial Spacing (Δx, Δy, Δz mm)</text>
+          <text x="130" y="88" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Physical Volume (cm³)</text>
+          <text x="130" y="106" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Cross-Sectional Area (cm²)</text>
+          <text x="130" y="122" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Centroid (Cx, Cy) &amp; Max Diameter</text>
+        </g>
+
+        <!-- Stage 5 Grad-CAM -->
+        <g transform="translate(770, 340)">
+          <rect width="260" height="135" rx="12" fill="url(#xaiGrad)" stroke="#f472b6" stroke-width="1.5" />
+          <text x="130" y="26" text-anchor="middle" font-size="10px" font-weight="700" fill="#cbd5e1">STAGE 5: EXPLAINABLE AI</text>
+          <text x="130" y="48" text-anchor="middle" font-size="14px" font-weight="700" fill="#fff">Grad-CAM Visualizer</text>
+          <text x="130" y="70" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Feature Gradient Weights (α_k^c)</text>
+          <text x="130" y="88" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Final Conv Layer Activation Hooks</text>
+          <text x="130" y="106" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• JET Heatmap Generation</text>
+          <text x="130" y="122" text-anchor="middle" font-size="11.5px" fill="#e2e8f0">• Anatomical Alpha-Blend Overlay</text>
+        </g>
+
+        <!-- Stage 6 Integration Dashboard -->
+        <path d="M 520 592 L 640 592 L 640 540" fill="none" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#arrow)" />
+        <path d="M 900 475 L 900 540" fill="none" stroke="#f472b6" stroke-width="2.5" marker-end="url(#arrow)" />
+        
+        <g transform="translate(560, 525)">
+          <rect width="290" height="165" rx="14" fill="url(#dashGrad)" stroke="#818cf8" stroke-width="2" />
+          <text x="145" y="26" text-anchor="middle" font-size="10px" font-weight="700" fill="#cbd5e1">STAGE 6: DEPLOYMENT</text>
+          <text x="145" y="48" text-anchor="middle" font-size="14px" font-weight="700" fill="#fff">Full-Stack Clinical Dashboard</text>
+          <line x1="20" y1="58" x2="270" y2="58" stroke="#6366f1" stroke-width="1" />
+          <text x="145" y="76" text-anchor="middle" font-size="11.5px" font-weight="700" fill="#a5b4fc">FastAPI REST Microservice Engine</text>
+          <text x="145" y="93" text-anchor="middle" font-size="11px" fill="#e2e8f0">• Asynchronous Multi-Stage Pipeline</text>
+          <text x="145" y="109" text-anchor="middle" font-size="11px" fill="#e2e8f0">• Streamlit Radiologist Workstation</text>
+          <text x="145" y="125" text-anchor="middle" font-size="11px" fill="#e2e8f0">• Modern Glassmorphic Web App</text>
+          <text x="145" y="143" text-anchor="middle" font-size="11px" fill="#e2e8f0">• 4-Viewport Synchronized Report</text>
+        </g>
+
+        <line x1="705" y1="690" x2="705" y2="725" stroke="#818cf8" stroke-width="2.5" marker-end="url(#arrow)" />
+        <g transform="translate(535, 725)">
+          <rect width="340" height="38" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+          <text x="170" y="24" text-anchor="middle" font-size="12px" font-weight="700" fill="#38bdf8">Verified Comprehensive Clinical Diagnostic Report</text>
+        </g>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      Figure 3.1: Flowchart of the Proposed Brain Tumor Detection, Precision Segmentation, Volumetric Quantification and Explainable Visualization System
+    </div>
+
+    <!-- 4. Software Used -->
+    <h2>4. Software and Hardware Specifications</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 8%;">Sl. No.</th>
+          <th style="width: 32%;">Software / Technology</th>
+          <th>Purpose in Proposed System</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">1</td>
+          <td><strong>Python 3.10+</strong></td>
+          <td>Main programming language for developing models, API services, and data pipelines.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">2</td>
+          <td><strong>PyTorch &amp; Torchvision</strong></td>
+          <td>Core deep learning frameworks for building, training, and running inference on CNN and U-Net models.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">3</td>
+          <td><strong>MONAI</strong></td>
+          <td>Medical Open Network for AI supporting medical image transformations and specialized loss functions.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">4</td>
+          <td><strong>OpenCV (`cv2`)</strong></td>
+          <td>Preprocessing, Otsu thresholding, morphological skull-stripping, and Grad-CAM color mapping.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">5</td>
+          <td><strong>NumPy</strong></td>
+          <td>Performing vectorized multidimensional array operations and volumetric voxel computations.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">6</td>
+          <td><strong>Pandas</strong></td>
+          <td>Handling dataset indices, metadata structuring, and experimental performance metrics.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">7</td>
+          <td><strong>Matplotlib / Plotly</strong></td>
+          <td>Visualizing MRI slices, loss curves, ROC curves, and diagnostic multi-panel comparative charts.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">8</td>
+          <td><strong>Grad-CAM</strong></td>
+          <td>Visualizing salient gradient attention maps that influence CNN screening predictions for transparency.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">9</td>
+          <td><strong>FastAPI &amp; Uvicorn</strong></td>
+          <td>Developing high-performance, asynchronous backend REST APIs for model serving and client communication.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">10</td>
+          <td><strong>Streamlit &amp; React / Vanilla Web</strong></td>
+          <td>Creating interactive user interfaces for uploading scans, adjusting thresholds, and viewing reports.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">11</td>
+          <td><strong>VS Code &amp; Jupyter Notebook</strong></td>
+          <td>Writing, debugging, prototyping, and executing project workflows.</td>
+        </tr>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">12</td>
+          <td><strong>Git &amp; GitHub</strong></td>
+          <td>Managing code versions, tracking project iterations, and maintaining the project repository.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 4.1 Dataset -->
+    <h2>4.1 Dataset Details</h2>
+    <p>
+      The system is trained and evaluated using publicly available, clinically validated brain MRI datasets comprising a combined benchmark of <strong>9,215 scans</strong>:
+    </p>
+    <ul>
+      <li><strong>Precision Segmentation Cohort (2,192 scans):</strong> Contains paired ground-truth lesion masks across three pathological categories: <strong>Glioma</strong> (554 scans), <strong>Meningioma</strong> (708 scans), and <strong>Pituitary Tumor</strong> (930 scans).</li>
+      <li><strong>Classification &amp; Triage Cohort (7,023 scans):</strong> Multi-class training and testing sets featuring 4,117 tumor scans and 1,595 healthy intracranial controls in training, plus 906 tumor scans and 405 healthy controls in the held-out evaluation test set.</li>
+      <li><strong>Modality Formats:</strong> 2D axial MRI slices (PNG, JPG) and 3D volumetric neuroimaging files (NIfTI `.nii`, `.nii.gz`).</li>
+    </ul>
+
+    <!-- 5. Expected Outcomes -->
+    <h2>5. Expected Outcomes &amp; Performance Metrics</h2>
+    <ul>
+      <li><strong>Zero False Negatives in Screening:</strong> Stage 1 Triage achieves 100% recall / sensitivity on held-out test scans, ensuring no intracranial lesion is missed.</li>
+      <li><strong>Accurate Lesion Boundary Delineation:</strong> Stage 2 U-Net achieves high Dice Similarity Coefficient ($DSC \approx 0.80$) across complex tumor morphologies.</li>
+      <li><strong>Metric Volumetric Reporting:</strong> Automated translation of pixel masks into true physical volume ($cm^3$) and cross-sectional area ($cm^2$) derived from acquisition voxel dimensions.</li>
+      <li><strong>Explainable AI Verification:</strong> Direct quadrant-level alignment between Grad-CAM activation peaks and ground-truth tumor locations.</li>
+      <li><strong>Full-Stack Production Ready:</strong> Average end-to-end inference latency under 100 ms per slice on GPU/MPS hardware.</li>
+    </ul>
+
+    <!-- Signatures Block -->
+    <div class="sig-section">
+      <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 20px;">
+        <div>Date: <strong>29-October-2026</strong></div>
+        <div>Place: <strong>Mudhol</strong></div>
+      </div>
+
+      <div style="font-weight: 700; color: #1e3a8a; font-size: 13.5px; margin-bottom: 12px; text-transform: uppercase;">
+        Signatures of Student Team Members:
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 30px;">
+        <div class="sig-box">
+          <div style="font-weight: 700;">1. Bhagyashree Ninganoor</div>
+          <div class="sig-title">Team Leader (USN: 2LB24AI010)</div>
+          <div class="sig-line">Signature</div>
+        </div>
+        <div class="sig-box">
+          <div style="font-weight: 700;">2. Rakshita Patil</div>
+          <div class="sig-title">Team Member (USN: 2LB24AI029)</div>
+          <div class="sig-line">Signature</div>
+        </div>
+        <div class="sig-box">
+          <div style="font-weight: 700;">3. Amogh Yalameli</div>
+          <div class="sig-title">Team Member (USN: 2LB24AI003)</div>
+          <div class="sig-line">Signature</div>
+        </div>
+        <div class="sig-box">
+          <div style="font-weight: 700;">4. Karthik Beerannavar</div>
+          <div class="sig-title">Team Member (USN: 2LB24AI017)</div>
+          <div class="sig-line">Signature</div>
+        </div>
+      </div>
+
+      <div class="sig-grid">
+        <div class="sig-box">
+          <div style="font-weight: 700; color: #1e3a8a;">Guide Name with Signature:</div>
+          <div class="sig-title" style="margin-top: 4px;">Assistant Professor / Project Guide</div>
+          <div class="sig-title">Department of AIML, BGMIT Mudhol</div>
+          <div class="sig-line">Guide Signature &amp; Date</div>
+        </div>
+
+        <div class="sig-box">
+          <div style="font-weight: 700; color: #1e3a8a;">Head of Department (HOD):</div>
+          <div class="sig-title" style="margin-top: 4px;">Department of Artificial Intelligence and Machine Learning</div>
+          <div class="sig-title">BGMIT, Mudhol</div>
+          <div class="sig-line">HOD Signature &amp; Date</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
