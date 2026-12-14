@@ -215,6 +215,127 @@ class TestFastAPIEndpoints(unittest.TestCase):
         self.assertTrue(body["is_valid_mri"])
         self.assertIn("analysis_id", body)
 
+    def test_admin_panel_rbac_users_scans_settings_and_audit(self):
+        # Standard researcher cannot access admin endpoints (403)
+        res_client = TestClient(app)
+        reg = res_client.post(
+            "/auth/register",
+            json={"username": "dr_patil", "email": "patil@hospital.org", "password": "pass_patil"},
+        )
+        self.assertEqual(reg.status_code, 200)
+        self.assertEqual(reg.json()["user"]["role"], "researcher")
+        self.assertEqual(res_client.get("/admin/overview").status_code, 403)
+        self.assertEqual(res_client.get("/admin/users").status_code, 403)
+        self.assertEqual(res_client.get("/admin/scans").status_code, 403)
+
+        # Researcher runs a sample scan
+        samples = res_client.get("/samples").json()["samples"]
+        run_res = res_client.post("/analyze_sample", data={"sample_id": samples[0]["id"]})
+        self.assertEqual(run_res.status_code, 200)
+        scan_id = run_res.json()["analysis_id"]
+
+        # Admin signs in
+        adm_client = TestClient(app)
+        adm_login = adm_client.post(
+            "/auth/login",
+            json={"username": "admin", "password": "neurovision"},
+        )
+        self.assertEqual(adm_login.status_code, 200)
+        self.assertEqual(adm_login.json()["user"]["role"], "admin")
+        admin_id = adm_login.json()["user"]["id"]
+
+        # Overview + model telemetry + global scans list
+        ov = adm_client.get("/admin/overview")
+        self.assertEqual(ov.status_code, 200)
+        ov_data = ov.json()
+        self.assertGreaterEqual(ov_data["overview"]["users"]["total"], 2)
+        self.assertGreaterEqual(ov_data["overview"]["scans"]["total"], 1)
+        self.assertEqual(len(ov_data["system"]["models"]), 4)
+
+        scans = adm_client.get("/admin/scans").json()["scans"]
+        self.assertTrue(any(s["id"] == scan_id and s["owner"] == "dr_patil" for s in scans))
+        inspect = adm_client.get(f"/admin/scans/{scan_id}")
+        self.assertEqual(inspect.status_code, 200)
+
+        # Create user via Admin Panel, disable & revoke session, reset password, delete
+        created = adm_client.post(
+            "/admin/users",
+            json={
+                "username": "lab_tech",
+                "email": "tech@hospital.org",
+                "password": "initial_pw",
+                "role": "researcher",
+            },
+        )
+        self.assertEqual(created.status_code, 200)
+        tech_id = created.json()["user"]["id"]
+
+        # Admin cannot demote or disable self
+        self.assertEqual(
+            adm_client.patch(f"/admin/users/{admin_id}", json={"is_active": False}).status_code, 400
+        )
+        self.assertEqual(
+            adm_client.patch(f"/admin/users/{admin_id}", json={"role": "researcher"}).status_code, 400
+        )
+
+        # Disable dr_patil -> existing session & login blocked (401/403)
+        patil_user = next(u for u in adm_client.get("/admin/users").json()["users"] if u["username"] == "dr_patil")
+        dis = adm_client.patch(f"/admin/users/{patil_user['id']}", json={"is_active": False})
+        self.assertEqual(dis.status_code, 200)
+        self.assertEqual(res_client.get("/auth/me").status_code, 401)
+        self.assertEqual(
+            TestClient(app).post("/auth/login", json={"username": "dr_patil", "password": "pass_patil"}).status_code,
+            403,
+        )
+
+        # Reset lab_tech password & verify new login works
+        rst = adm_client.patch(f"/admin/users/{tech_id}", json={"new_password": "updated_pw", "role": "admin"})
+        self.assertEqual(rst.status_code, 200)
+        self.assertEqual(rst.json()["user"]["role"], "admin")
+        tech_login = TestClient(app).post(
+            "/auth/login", json={"username": "lab_tech", "password": "updated_pw"}
+        )
+        self.assertEqual(tech_login.status_code, 200)
+
+        # Settings: lock public registration temporarily then restore
+        lock = adm_client.put(
+            "/admin/settings",
+            json={
+                "strict_brain_ood_gate": True,
+                "default_triage_threshold": 0.6,
+                "default_skull_strip": True,
+                "allow_public_registration": False,
+            },
+        )
+        self.assertEqual(lock.status_code, 200)
+        self.assertEqual(
+            TestClient(app).post(
+                "/auth/register",
+                json={"username": "blocked_u", "email": "b@test.org", "password": "abcd"},
+            ).status_code,
+            403,
+        )
+        adm_client.put(
+            "/admin/settings",
+            json={
+                "strict_brain_ood_gate": True,
+                "default_triage_threshold": 0.5,
+                "default_skull_strip": True,
+                "allow_public_registration": True,
+            },
+        )
+
+        # Delete scan + delete user + verify audit log populated
+        self.assertEqual(adm_client.delete(f"/admin/scans/{scan_id}").status_code, 200)
+        self.assertEqual(adm_client.delete(f"/admin/users/{tech_id}").status_code, 200)
+        audit = adm_client.get("/admin/audit").json()["audit_logs"]
+        actions = {ev["action"] for ev in audit}
+        self.assertIn("ADMIN_CREATE_USER", actions)
+        self.assertIn("ADMIN_UPDATE_USER", actions)
+        self.assertIn("ADMIN_DELETE_SCAN", actions)
+        self.assertIn("ADMIN_DELETE_USER", actions)
+        self.assertIn("ADMIN_UPDATE_SETTINGS", actions)
+
 
 if __name__ == "__main__":
     unittest.main()

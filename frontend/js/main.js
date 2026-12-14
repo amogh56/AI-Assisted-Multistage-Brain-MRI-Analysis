@@ -16,7 +16,8 @@ const views = {
   history: ['◷', 'Scan History'],
   reports: ['▤', 'Reports'],
   assistant: ['✧', 'Neuro Assistant'],
-  about: ['ⓘ', 'Research notebook']
+  about: ['ⓘ', 'Research notebook'],
+  admin: ['⚙', 'Admin Console']
 };
 
 const stages = ['Preprocess', 'Detect', 'Segment', 'Quantify', 'Explain', 'Report'];
@@ -61,7 +62,22 @@ const state = {
   sessionCache: new Map(),
   previewUrl: '',
   uploadVersion: 0,
-  localInspectNote: ''
+  localInspectNote: '',
+  admin: {
+    tab: 'overview',
+    loading: false,
+    loadedOnce: false,
+    error: '',
+    overview: null,
+    system: null,
+    settings: null,
+    users: [],
+    scans: [],
+    audit: [],
+    userSearch: '',
+    scanFilter: 'all',
+    resetUserId: null
+  }
 };
 
 async function apiFetch(url, options = {}) {
@@ -712,7 +728,9 @@ function render() {
       );
     },
 
-    about: () => title('Research notebook', 'Literature survey, methodology, interactive voxel calculator & Figure 3.1 architecture.') + researchNotebook()
+    about: () => title('Research notebook', 'Literature survey, methodology, interactive voxel calculator & Figure 3.1 architecture.') + researchNotebook(),
+
+    admin: () => renderAdminConsolePage()
   };
 
   const outlet = $('#content');
@@ -1449,6 +1467,302 @@ async function uploadAndAnalyze(file) {
 }
 
 // ==========================================
+// Admin Console View & Actions (RBAC)
+// ==========================================
+function isAdminUser() {
+  return Boolean(state.currentUser && state.currentUser.role === 'admin');
+}
+
+function renderAdminConsolePage() {
+  if (!isAdminUser()) {
+    return (
+      title('Admin Console', 'Restricted system administration workspace.') +
+      '<section class="card stack">' +
+        '<h2>Administrator Access Required</h2>' +
+        '<p>Your account (' + escapeHtml(state.currentUser ? state.currentUser.username : 'researcher') + ') holds the standard <strong>researcher</strong> role. Sign in with an administrator account to manage users, pipeline thresholds, and audit logs.</p>' +
+        '<div class="actions"><button type="button" class="primary" data-page="dashboard">← Back to Dashboard</button></div>' +
+      '</section>'
+    );
+  }
+
+  const adm = state.admin;
+  if (!adm.loadedOnce && !adm.loading) {
+    setTimeout(() => loadAdminData(false), 0);
+  }
+
+  const tabs = [
+    ['overview', 'Overview & Models'],
+    ['users', 'Users & Roles (' + adm.users.length + ')'],
+    ['scans', 'All Account Scans (' + adm.scans.length + ')'],
+    ['settings', 'AI Pipeline Controls'],
+    ['audit', 'Audit Log (' + adm.audit.length + ')']
+  ];
+
+  const ov = adm.overview || {};
+  const uStats = ov.users || {};
+  const sStats = ov.scans || {};
+  const sys = adm.system || {};
+  const st = adm.settings || {
+    strict_brain_ood_gate: true,
+    default_triage_threshold: 0.5,
+    default_skull_strip: true,
+    allow_public_registration: true
+  };
+
+  let bodyHtml = '';
+  if (adm.error) {
+    bodyHtml += '<div class="alert-warn" role="alert"><strong>Admin API Error:</strong> ' + escapeHtml(adm.error) + '</div>';
+  }
+
+  if (adm.tab === 'overview') {
+    const models = Array.isArray(sys.models) ? sys.models : [];
+    const subtypes = Array.isArray(ov.subtypes) ? ov.subtypes : [];
+    const totalSub = subtypes.reduce((acc, x) => acc + Number(x.count || 0), 0) || 1;
+    bodyHtml +=
+      '<div class="metrics4">' +
+        metric('Registered Users', String(uStats.total || 0), 'cyan', '☺', (uStats.active || 0) + ' active · ' + (uStats.active_sessions || 0) + ' sessions') +
+        metric('Total MRI Scans', String(sStats.total || 0), 'violet', '⊞', (sStats.healthy || 0) + ' healthy · across all accounts') +
+        metric('Tumors Detected', String(sStats.tumor_detected || 0), 'red', '⊙', 'Avg volume: ' + Number(sStats.avg_tumor_volume_cm3 || 0).toFixed(2) + ' cm³') +
+        metric('Stage 1 Rejections', String(sStats.rejected_non_mri || 0), 'amber', '⚠', 'Avg conf: ' + Number(sStats.avg_confidence || 0).toFixed(1) + '%') +
+      '</div>' +
+      '<div class="grid2">' +
+        '<section class="card">' +
+          head('Model Checkpoints & Hardware', 'Device: ' + escapeHtml(sys.device || 'Checking…') + ' · PyTorch ' + escapeHtml(sys.torch_version || '--')) +
+          '<div class="tablewrap" tabindex="0"><table>' +
+            '<thead><tr><th>Module</th><th>File</th><th>Status</th><th>Size</th></tr></thead>' +
+            '<tbody>' +
+              (models.length
+                ? models.map((m) => (
+                    '<tr>' +
+                      '<td><strong>' + escapeHtml(m.name) + '</strong></td>' +
+                      '<td class="mono">' + escapeHtml(m.filename) + '</td>' +
+                      '<td><span class="badge ' + (m.available ? 'ok' : 'off') + '">' + (m.available ? (m.loaded_in_memory ? 'Loaded' : 'Ready') : 'Missing') + '</span></td>' +
+                      '<td class="mono">' + Number(m.size_mb || 0).toFixed(2) + ' MB</td>' +
+                    '</tr>'
+                  )).join('')
+                : '<tr><td colspan="4">Loading model telemetry…</td></tr>') +
+            '</tbody>' +
+          '</table></div>' +
+        '</section>' +
+        '<section class="card">' +
+          head('Global Findings Breakdown', 'All scan classifications stored in SQLite') +
+          (subtypes.length
+            ? '<div class="stack">' + subtypes.map((item) => {
+                const pct = ((Number(item.count || 0) / totalSub) * 100).toFixed(1);
+                return (
+                  '<div class="prob-item">' +
+                    '<div class="prob-head"><span>' + escapeHtml(item.subtype) + '</span><span class="cyan">' + item.count + ' (' + pct + '%)</span></div>' +
+                    '<div class="bar"><b style="--pct:' + pct + '%"></b></div>' +
+                  '</div>'
+                );
+              }).join('') + '</div>'
+            : '<p>No scans analyzed yet across accounts.</p>') +
+        '</section>' +
+      '</div>';
+  } else if (adm.tab === 'users') {
+    const q = (adm.userSearch || '').trim().toLowerCase();
+    const filteredUsers = adm.users.filter((u) => !q || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+    bodyHtml +=
+      '<section class="card stack" style="margin-block-end:14px">' +
+        '<h2>Create Account</h2>' +
+        '<form id="admin-create-user-form" class="admin-form-grid">' +
+          '<div class="admin-field"><label for="adm-new-username">Username</label><input class="inline-input" id="adm-new-username" type="text" required minlength="2" placeholder="dr_sharma"></div>' +
+          '<div class="admin-field"><label for="adm-new-email">Email</label><input class="inline-input" id="adm-new-email" type="email" required placeholder="sharma@hospital.org"></div>' +
+          '<div class="admin-field"><label for="adm-new-password">Password</label><input class="inline-input" id="adm-new-password" type="password" required minlength="4" placeholder="Min 4 characters"></div>' +
+          '<div class="admin-field"><label for="adm-new-role">Role</label><select class="inline-input" id="adm-new-role"><option value="researcher">Researcher</option><option value="admin">Administrator</option></select></div>' +
+          '<div class="actions"><button type="submit" class="primary">Create User</button></div>' +
+        '</form>' +
+      '</section>' +
+      '<section class="card">' +
+        head('Registered Workstation Accounts', 'Manage roles, disable accounts, reset passwords, or remove inactive users.', '<input class="inline-input" style="max-inline-size:240px" id="adm-user-search" type="search" placeholder="Search username or email…" value="' + escapeHtml(adm.userSearch) + '">') +
+        '<div class="tablewrap" tabindex="0"><table>' +
+          '<thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Scans</th><th>Sessions</th><th>Actions</th></tr></thead>' +
+          '<tbody>' +
+            (filteredUsers.length
+              ? filteredUsers.map((u) => {
+                  const isSelf = state.currentUser && u.id === state.currentUser.id;
+                  const nextRole = u.role === 'admin' ? 'researcher' : 'admin';
+                  return (
+                    '<tr>' +
+                      '<td><strong>' + escapeHtml(u.username) + '</strong>' + (isSelf ? ' <span class="badge">You</span>' : '') + '</td>' +
+                      '<td>' + escapeHtml(u.email) + '</td>' +
+                      '<td><span class="badge ' + (u.role === 'admin' ? 'admin' : '') + '">' + escapeHtml(u.role) + '</span></td>' +
+                      '<td><span class="badge ' + (u.is_active ? 'ok' : 'off') + '">' + (u.is_active ? 'Active' : 'Disabled') + '</span></td>' +
+                      '<td class="mono">' + u.scan_count + '</td>' +
+                      '<td class="mono">' + u.active_sessions + '</td>' +
+                      '<td>' +
+                        '<div class="actions">' +
+                          '<button type="button" class="btn-sm" data-adm-role="' + u.id + '" data-next-role="' + nextRole + '"' + (isSelf ? ' disabled' : '') + '>' + (u.role === 'admin' ? 'Demote' : 'Make Admin') + '</button>' +
+                          '<button type="button" class="btn-sm" data-adm-toggle="' + u.id + '" data-next-active="' + (!u.is_active) + '"' + (isSelf ? ' disabled' : '') + '>' + (u.is_active ? 'Disable' : 'Enable') + '</button>' +
+                          '<button type="button" class="btn-sm" data-adm-pw-open="' + u.id + '">Reset PW</button>' +
+                          '<button type="button" class="btn-sm btn-danger" data-adm-del-user="' + u.id + '"' + (isSelf ? ' disabled' : '') + '>Delete</button>' +
+                        '</div>' +
+                        (adm.resetUserId === u.id
+                          ? '<div class="admin-pw-box">' +
+                              '<input class="inline-input" style="max-inline-size:170px" type="password" id="adm-pw-input-' + u.id + '" placeholder="New password (4+ chars)">' +
+                              '<button type="button" class="btn-sm primary" data-adm-pw-save="' + u.id + '">Save</button>' +
+                              '<button type="button" class="btn-sm" data-adm-pw-cancel>Cancel</button>' +
+                            '</div>'
+                          : '') +
+                      '</td>' +
+                    '</tr>'
+                  );
+                }).join('')
+              : '<tr><td colspan="7">No matching accounts found.</td></tr>') +
+          '</tbody>' +
+        '</table></div>' +
+      '</section>';
+  } else if (adm.tab === 'scans') {
+    const filteredScans = adm.scans.filter((item) => {
+      if (adm.scanFilter === 'tumor') return item.valid && item.isTumor;
+      if (adm.scanFilter === 'healthy') return item.valid && !item.isTumor;
+      if (adm.scanFilter === 'rejected') return !item.valid;
+      return true;
+    });
+    bodyHtml +=
+      '<section class="card">' +
+        head(
+          'Global MRI Scan Archive',
+          'Audit predictions across all users or open any scan inside MRI Analysis.',
+          '<div class="actions">' +
+            '<select class="theme-select" id="adm-scan-filter" aria-label="Filter scans">' +
+              '<option value="all"' + (adm.scanFilter === 'all' ? ' selected' : '') + '>All Scans</option>' +
+              '<option value="tumor"' + (adm.scanFilter === 'tumor' ? ' selected' : '') + '>Tumor Detected</option>' +
+              '<option value="healthy"' + (adm.scanFilter === 'healthy' ? ' selected' : '') + '>Healthy</option>' +
+              '<option value="rejected"' + (adm.scanFilter === 'rejected' ? ' selected' : '') + '>Stage 1 Rejected</option>' +
+            '</select>' +
+            '<button type="button" class="btn-sm" id="adm-export-csv">Export CSV</button>' +
+          '</div>'
+        ) +
+        '<div class="tablewrap" tabindex="0"><table>' +
+          '<thead><tr><th>ID</th><th>Account</th><th>Scan File</th><th>Finding</th><th>Confidence</th><th>Volume</th><th>Actions</th></tr></thead>' +
+          '<tbody>' +
+            (filteredScans.length
+              ? filteredScans.map((item) => (
+                  '<tr>' +
+                    '<td class="mono">#' + escapeHtml(item.id) + '</td>' +
+                    '<td><strong>' + escapeHtml(item.owner) + '</strong></td>' +
+                    '<td>' + escapeHtml(item.filename) + '<small style="display:block;color:var(--muted)">' + escapeHtml(new Date(item.timestamp).toLocaleString()) + '</small></td>' +
+                    '<td><span class="' + (item.valid === false ? 'amber' : item.isTumor ? 'red' : 'green') + '">' + escapeHtml(item.subtype) + '</span></td>' +
+                    '<td class="mono">' + (item.valid === false ? 'N/A' : Number(item.confidence).toFixed(1) + '%') + '</td>' +
+                    '<td class="mono">' + Number(item.volumeCm3).toFixed(3) + ' cm³</td>' +
+                    '<td><div class="actions">' +
+                      '<button type="button" class="btn-sm primary" data-adm-inspect="' + escapeHtml(item.id) + '">Inspect</button>' +
+                      '<button type="button" class="btn-sm btn-danger" data-adm-del-scan="' + escapeHtml(item.id) + '">Delete</button>' +
+                    '</div></td>' +
+                  '</tr>'
+                )).join('')
+              : '<tr><td colspan="7">No scans match the selected filter.</td></tr>') +
+          '</tbody>' +
+        '</table></div>' +
+      '</section>';
+  } else if (adm.tab === 'settings') {
+    bodyHtml +=
+      '<section class="card stack">' +
+        '<h2>AI Pipeline &amp; Access Controls</h2>' +
+        '<p>Configure server-side Stage 1 validation strictness, workstation defaults, and public self-registration.</p>' +
+        '<label class="checkbox-inline"><input type="checkbox" id="adm-set-ood"' + (st.strict_brain_ood_gate ? ' checked' : '') + '> Strict Brain-Only OOD Validation Gate (rejects non-brain scans &amp; photos)</label>' +
+        '<label class="checkbox-inline"><input type="checkbox" id="adm-set-skull"' + (st.default_skull_strip ? ' checked' : '') + '> Enable Otsu Skull-Stripping by default</label>' +
+        '<label class="checkbox-inline"><input type="checkbox" id="adm-set-reg"' + (st.allow_public_registration ? ' checked' : '') + '> Allow public self-registration on /login</label>' +
+        '<div class="controlbar">' +
+          '<label>Default Triage Threshold <input id="adm-set-thresh" type="range" min="10" max="95" step="5" value="' + Math.round(Number(st.default_triage_threshold || 0.5) * 100) + '"> <output id="adm-set-thresh-out">' + Math.round(Number(st.default_triage_threshold || 0.5) * 100) + '%</output></label>' +
+        '</div>' +
+        '<div class="actions"><button type="button" class="primary" id="adm-save-settings">Save System Settings</button></div>' +
+      '</section>';
+  } else if (adm.tab === 'audit') {
+    bodyHtml +=
+      '<section class="card">' +
+        head('Security &amp; Administrative Audit Log', 'Recent sign-ins, registrations, user updates, settings changes, and deletions.') +
+        '<div class="tablewrap" tabindex="0"><table>' +
+          '<thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>' +
+          '<tbody>' +
+            (adm.audit.length
+              ? adm.audit.map((ev) => (
+                  '<tr>' +
+                    '<td class="mono">' + escapeHtml(new Date(ev.created_at).toLocaleString()) + '</td>' +
+                    '<td><strong>' + escapeHtml(ev.actor) + '</strong></td>' +
+                    '<td><span class="badge">' + escapeHtml(ev.action) + '</span></td>' +
+                    '<td>' + escapeHtml(ev.target) + '</td>' +
+                    '<td>' + escapeHtml(ev.detail) + '</td>' +
+                  '</tr>'
+                )).join('')
+              : '<tr><td colspan="5">No audit events recorded yet.</td></tr>') +
+          '</tbody>' +
+        '</table></div>' +
+      '</section>';
+  }
+
+  return (
+    title('Admin Console', 'User access control, global MRI scan supervision, AI pipeline settings, and audit trail.') +
+    '<div class="admin-tabs">' +
+      tabs.map(([id, label]) => (
+        '<button type="button" data-adm-tab="' + id + '" class="' + (adm.tab === id ? 'primary' : '') + '">' + escapeHtml(label) + '</button>'
+      )).join('') +
+      '<button type="button" id="adm-refresh">' + (adm.loading ? 'Refreshing…' : '↻ Refresh') + '</button>' +
+    '</div>' +
+    bodyHtml
+  );
+}
+
+async function loadAdminData(showSuccessToast = false) {
+  if (!isAdminUser()) return;
+  state.admin.loading = true;
+  state.admin.error = '';
+  try {
+    const [ovRes, uRes, sRes] = await Promise.all([
+      apiFetch('/admin/overview'),
+      apiFetch('/admin/users'),
+      apiFetch('/admin/scans')
+    ]);
+    if (!ovRes.ok || !uRes.ok || !sRes.ok) {
+      throw new Error('HTTP ' + (ovRes.ok ? (uRes.ok ? sRes.status : uRes.status) : ovRes.status));
+    }
+    const [ovData, uData, sData] = await Promise.all([ovRes.json(), uRes.json(), sRes.json()]);
+    state.admin.overview = ovData.overview;
+    state.admin.system = ovData.system;
+    state.admin.settings = ovData.settings;
+    state.admin.audit = ovData.audit_logs || [];
+    state.admin.users = uData.users || [];
+    state.admin.scans = sData.scans || [];
+    state.admin.loadedOnce = true;
+    if (showSuccessToast) showToast('Admin telemetry refreshed', 'info');
+  } catch (err) {
+    state.admin.error = err.message;
+  } finally {
+    state.admin.loading = false;
+    if (state.page === 'admin') render();
+  }
+}
+
+async function adminInspectScan(analysisId) {
+  try {
+    const res = await apiFetch('/admin/scans/' + encodeURIComponent(analysisId));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const result = await res.json();
+    await applyAnalysisResult(result);
+    location.hash = 'workspace';
+    showToast('Inspecting case #' + result.analysis_id + ' (' + (result.owner || 'user') + ')', 'info');
+  } catch (err) {
+    showToast('Could not inspect scan: ' + err.message, 'error');
+  }
+}
+
+function exportAdminScansCsv() {
+  const rows = [['analysis_id', 'owner', 'filename', 'valid_mri', 'tumor_detected', 'subtype', 'confidence_percent', 'volume_cm3', 'timestamp']];
+  for (const s of state.admin.scans) {
+    rows.push([s.id, s.owner, s.filename, s.valid, s.isTumor, s.subtype, s.confidence, s.volumeCm3, new Date(s.timestamp).toISOString()]);
+  }
+  const csv = rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'neurovision-admin-scans.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  showToast('Exported global scans CSV', 'success');
+}
+
+// ==========================================
 // Progression & Dynamic PDF Export
 // ==========================================
 function updateCompareBars() {
@@ -1784,6 +2098,94 @@ function bindPageHandlers() {
       };
     }
   }
+  if (state.page === 'admin' && isAdminUser()) {
+    const refreshBtn = $('#adm-refresh');
+    if (refreshBtn) refreshBtn.onclick = () => loadAdminData(true);
+
+    const searchInput = $('#adm-user-search');
+    if (searchInput) {
+      searchInput.oninput = () => {
+        state.admin.userSearch = searchInput.value;
+        const caret = searchInput.selectionStart;
+        render();
+        const el = $('#adm-user-search');
+        if (el) {
+          el.focus();
+          if (caret != null) el.setSelectionRange(caret, caret);
+        }
+      };
+    }
+
+    const createForm = $('#admin-create-user-form');
+    if (createForm) {
+      createForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const username = $('#adm-new-username').value.trim();
+        const email = $('#adm-new-email').value.trim();
+        const password = $('#adm-new-password').value;
+        const role = $('#adm-new-role').value;
+        try {
+          const res = await apiFetch('/admin/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, email, password, role })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || 'HTTP ' + res.status);
+          showToast('Created account "' + data.user.username + '" (' + data.user.role + ')', 'success');
+          await loadAdminData(false);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    }
+
+    const scanFilter = $('#adm-scan-filter');
+    if (scanFilter) {
+      scanFilter.onchange = () => {
+        state.admin.scanFilter = scanFilter.value;
+        render();
+      };
+    }
+
+    const exportBtn = $('#adm-export-csv');
+    if (exportBtn) exportBtn.onclick = exportAdminScansCsv;
+
+    const threshSlider = $('#adm-set-thresh');
+    if (threshSlider) {
+      threshSlider.oninput = () => {
+        if ($('#adm-set-thresh-out')) $('#adm-set-thresh-out').textContent = threshSlider.value + '%';
+      };
+    }
+
+    const saveSettingsBtn = $('#adm-save-settings');
+    if (saveSettingsBtn) {
+      saveSettingsBtn.onclick = async () => {
+        const body = {
+          strict_brain_ood_gate: Boolean($('#adm-set-ood') && $('#adm-set-ood').checked),
+          default_skull_strip: Boolean($('#adm-set-skull') && $('#adm-set-skull').checked),
+          allow_public_registration: Boolean($('#adm-set-reg') && $('#adm-set-reg').checked),
+          default_triage_threshold: Number(threshSlider ? threshSlider.value : 50) / 100
+        };
+        try {
+          const res = await apiFetch('/admin/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || 'HTTP ' + res.status);
+          state.admin.settings = data.settings;
+          state.doSkullStrip = data.settings.default_skull_strip;
+          state.triageThreshold = Math.round(Number(data.settings.default_triage_threshold) * 100);
+          showToast('System settings saved', 'success');
+          await loadAdminData(false);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    }
+  }
 }
 
 document.addEventListener('click', (e) => {
@@ -1826,6 +2228,100 @@ document.addEventListener('click', (e) => {
   }
   if (btn.dataset.loadRun) {
     loadRunFromBackend(btn.dataset.loadRun, true);
+    return;
+  }
+  if (btn.dataset.admTab) {
+    state.admin.tab = btn.dataset.admTab;
+    render();
+    return;
+  }
+  if (btn.dataset.admInspect) {
+    adminInspectScan(btn.dataset.admInspect);
+    return;
+  }
+  if (btn.dataset.admDelScan) {
+    apiFetch('/admin/scans/' + encodeURIComponent(btn.dataset.admDelScan), { method: 'DELETE' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        showToast('Scan #' + btn.dataset.admDelScan + ' deleted', 'info');
+        await loadAdminData(false);
+      })
+      .catch((err) => showToast('Delete failed: ' + err.message, 'error'));
+    return;
+  }
+  if (btn.dataset.admRole) {
+    apiFetch('/admin/users/' + encodeURIComponent(btn.dataset.admRole), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: btn.dataset.nextRole })
+    })
+      .then(async (res) => {
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.detail || 'HTTP ' + res.status);
+        showToast('Updated role to ' + d.user.role, 'success');
+        await loadAdminData(false);
+      })
+      .catch((err) => showToast(err.message, 'error'));
+    return;
+  }
+  if (btn.dataset.admToggle) {
+    const nextActive = btn.dataset.nextActive === 'true';
+    apiFetch('/admin/users/' + encodeURIComponent(btn.dataset.admToggle), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_active: nextActive })
+    })
+      .then(async (res) => {
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.detail || 'HTTP ' + res.status);
+        showToast((nextActive ? 'Enabled ' : 'Disabled ') + d.user.username, 'info');
+        await loadAdminData(false);
+      })
+      .catch((err) => showToast(err.message, 'error'));
+    return;
+  }
+  if (btn.dataset.admPwOpen) {
+    state.admin.resetUserId = Number(btn.dataset.admPwOpen);
+    render();
+    return;
+  }
+  if (btn.hasAttribute('data-adm-pw-cancel')) {
+    state.admin.resetUserId = null;
+    render();
+    return;
+  }
+  if (btn.dataset.admPwSave) {
+    const uid = Number(btn.dataset.admPwSave);
+    const inp = $('#adm-pw-input-' + uid);
+    const newPassword = inp ? inp.value : '';
+    if (!newPassword || newPassword.length < 4) {
+      showToast('Password must be at least 4 characters.', 'warning');
+      return;
+    }
+    apiFetch('/admin/users/' + encodeURIComponent(uid), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ new_password: newPassword })
+    })
+      .then(async (res) => {
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.detail || 'HTTP ' + res.status);
+        state.admin.resetUserId = null;
+        showToast('Password reset for ' + d.user.username, 'success');
+        await loadAdminData(false);
+      })
+      .catch((err) => showToast(err.message, 'error'));
+    return;
+  }
+  if (btn.dataset.admDelUser) {
+    apiFetch('/admin/users/' + encodeURIComponent(btn.dataset.admDelUser), { method: 'DELETE' })
+      .then(async (res) => {
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.detail || 'HTTP ' + res.status);
+        showToast('User account deleted', 'info');
+        await loadAdminData(false);
+      })
+      .catch((err) => showToast(err.message, 'error'));
   }
 });
 
@@ -1968,7 +2464,7 @@ function extractDraggedImageUrl(dt) {
         const src = (img.getAttribute('src') || '').trim();
         if (src) return src;
       }
-    } catch {}
+    } catch { }
   }
 
   const rawUri = (dt.getData('text/uri-list') || dt.getData('text/plain') || '')
@@ -1981,7 +2477,7 @@ function extractDraggedImageUrl(dt) {
       const parsed = new URL(rawUri);
       const imgParam = parsed.searchParams.get('imgurl') || parsed.searchParams.get('mediaurl');
       if (imgParam && /^https?:\/\//i.test(imgParam)) return imgParam;
-    } catch {}
+    } catch { }
     return rawUri;
   }
   return '';
@@ -2076,10 +2572,20 @@ async function bootWorkstation() {
     }
     const authData = await authRes.json();
     state.currentUser = authData.user;
+    if (authData.defaults) {
+      if (authData.defaults.triage_threshold != null) {
+        state.triageThreshold = Math.round(Number(authData.defaults.triage_threshold) * 100);
+      }
+      if (authData.defaults.do_skull_strip != null) {
+        state.doSkullStrip = Boolean(authData.defaults.do_skull_strip);
+      }
+    }
+    const adminBtn = $('#nav-admin-btn');
+    if (adminBtn) adminBtn.hidden = !isAdminUser();
     const badge = $('#user-badge');
     if (badge && state.currentUser) {
-      badge.textContent = state.currentUser.username;
-      badge.title = 'Signed in as ' + state.currentUser.email;
+      badge.textContent = state.currentUser.username + (isAdminUser() ? ' · ADMIN' : '');
+      badge.title = 'Signed in as ' + state.currentUser.email + ' (' + (state.currentUser.role || 'researcher') + ')';
     }
   } catch {
     return;

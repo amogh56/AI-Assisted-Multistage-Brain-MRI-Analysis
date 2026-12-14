@@ -147,8 +147,10 @@ def run_full_pipeline(
     if raw_color is None:
         raise ValueError(f"Could not decode image: {filename}")
 
-    # Stage 1 Quality Check: Reject non-radiological photos, screenshots, and documents
-    is_valid_mri, val_msg, val_diag = validate_brain_mri(raw_color)
+    # Stage 1 Quality Check: Reject non-radiological photos, non-brain scans, and screenshots
+    is_valid_mri, val_msg, val_diag = validate_brain_mri(
+        raw_color, strict=_runtime_settings["strict_brain_ood_gate"]
+    )
     if not is_valid_mri:
         raw_gray = cv2.cvtColor(raw_color, cv2.COLOR_BGR2GRAY) if raw_color.ndim == 3 else raw_color
         run_id = str(uuid.uuid4())[:8]
@@ -437,6 +439,34 @@ class RegisterRequest(BaseModel):
     password: str
 
 
+class AdminCreateUserRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+    role: str = "researcher"
+
+
+class AdminUpdateUserRequest(BaseModel):
+    role: Optional[str] = None
+    is_active: Optional[bool] = None
+    new_password: Optional[str] = None
+
+
+class AdminSettingsRequest(BaseModel):
+    strict_brain_ood_gate: bool = True
+    default_triage_threshold: float = 0.5
+    default_skull_strip: bool = True
+    allow_public_registration: bool = True
+
+
+_runtime_settings: Dict[str, Any] = {
+    "strict_brain_ood_gate": True,
+    "default_triage_threshold": 0.5,
+    "default_skull_strip": True,
+    "allow_public_registration": True,
+}
+
+
 def _extract_token(request: Request) -> Optional[str]:
     cookie_token = request.cookies.get(SESSION_COOKIE_NAME)
     if cookie_token:
@@ -453,6 +483,13 @@ def require_current_user(request: Request) -> Dict[str, Any]:
     user = auth_db.get_user_by_token(token)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
+    return user
+
+
+def require_admin_user(user: Dict[str, Any] = Depends(require_current_user)) -> Dict[str, Any]:
+    """Require an authenticated user with the 'admin' role."""
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Administrator privileges required.")
     return user
 
 
@@ -510,13 +547,29 @@ def get_current_session(user: Dict[str, Any] = Depends(require_current_user)):
     """Verify active session and return the signed-in user's profile."""
     return {
         "authenticated": True,
-        "user": {"id": user["id"], "username": user["username"], "email": user["email"]},
+        "user": {
+            "id": user["id"],
+            "username": user["username"],
+            "email": user["email"],
+            "role": user.get("role", "researcher"),
+        },
+        "defaults": {
+            "triage_threshold": _runtime_settings["default_triage_threshold"],
+            "do_skull_strip": _runtime_settings["default_skull_strip"],
+            "strict_brain_ood_gate": _runtime_settings["strict_brain_ood_gate"],
+        },
     }
 
 
 @app.post("/auth/register")
 def register_user(payload: RegisterRequest):
     """Register a new workstation account, persist session, and set HttpOnly cookie."""
+    if not _runtime_settings["allow_public_registration"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Self-registration is currently disabled by the system administrator.",
+        )
+
     username = payload.username.strip()
     email = payload.email.strip().lower()
     password = payload.password
@@ -540,6 +593,7 @@ def register_user(payload: RegisterRequest):
                 "id": created["id"],
                 "username": created["username"],
                 "email": created["email"],
+                "role": created.get("role", "researcher"),
             },
         }
     )
@@ -555,7 +609,11 @@ def login_user(payload: LoginRequest):
     if not identifier or not password:
         raise HTTPException(status_code=400, detail="Username and password are required.")
 
-    user = auth_db.authenticate_user(identifier=identifier, password=password)
+    try:
+        user = auth_db.authenticate_user(identifier=identifier, password=password)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+
     if not user:
         raise HTTPException(status_code=401, detail="Invalid username or password.")
 
@@ -567,6 +625,7 @@ def login_user(payload: LoginRequest):
                 "id": user["id"],
                 "username": user["username"],
                 "email": user["email"],
+                "role": user.get("role", "researcher"),
             },
         }
     )
@@ -911,3 +970,165 @@ def analyze_predefined_sample(
     result["owner"] = user["username"]
     auth_db.save_scan_run(user["id"], result)
     return JSONResponse(content=result)
+
+
+# ==========================================
+# Admin Console Endpoints (RBAC: admin only)
+# ==========================================
+def _ckpt_meta(name: str, path: Path, loaded: bool) -> Dict[str, Any]:
+    exists = path.is_file()
+    size_mb = round(path.stat().st_size / (1024 * 1024), 2) if exists else 0.0
+    return {
+        "name": name,
+        "filename": path.name,
+        "available": exists,
+        "loaded_in_memory": loaded,
+        "size_mb": size_mb,
+    }
+
+
+@app.get("/admin/overview")
+def admin_overview(admin: Dict[str, Any] = Depends(require_admin_user)):
+    """System KPIs, model checkpoint status, runtime pipeline settings, and audit logs."""
+    overview = auth_db.get_admin_overview()
+    ood_path = config.CHECKPOINT_DIR / "brain_ood_profile.npz"
+    models_telemetry = [
+        _ckpt_meta("Binary Triage (ResNet-18)", config.BEST_TRIAGE_MODEL_PATH, _models["triage"] is not None),
+        _ckpt_meta("Lesion Segmentation (2D U-Net)", config.BEST_SEGMENTATION_MODEL_PATH, _models["segmentation"] is not None),
+        _ckpt_meta("4-Class Subtyping (ResNet-18)", config.BEST_MULTICLASS_MODEL_PATH, _models["multiclass"] is not None),
+        _ckpt_meta("Brain-Only OOD Profile (NPZ)", ood_path, ood_path.is_file()),
+    ]
+    return {
+        "overview": overview,
+        "system": {
+            "device": str(config.DEVICE).upper(),
+            "torch_version": torch.__version__,
+            "dataset_present": config.DATASET_DIR.is_dir(),
+            "models": models_telemetry,
+        },
+        "settings": dict(_runtime_settings),
+        "audit_logs": auth_db.list_audit_logs(limit=40),
+    }
+
+
+@app.put("/admin/settings")
+def admin_update_settings(
+    payload: AdminSettingsRequest,
+    admin: Dict[str, Any] = Depends(require_admin_user),
+):
+    """Update runtime MRI pipeline and registration controls."""
+    if not (0.1 <= payload.default_triage_threshold <= 0.95):
+        raise HTTPException(status_code=400, detail="Default triage threshold must be between 0.10 and 0.95.")
+    _runtime_settings["strict_brain_ood_gate"] = bool(payload.strict_brain_ood_gate)
+    _runtime_settings["default_triage_threshold"] = round(float(payload.default_triage_threshold), 2)
+    _runtime_settings["default_skull_strip"] = bool(payload.default_skull_strip)
+    _runtime_settings["allow_public_registration"] = bool(payload.allow_public_registration)
+    auth_db.log_audit(
+        admin["username"],
+        "ADMIN_UPDATE_SETTINGS",
+        "system_settings",
+        (
+            f"strict_ood={_runtime_settings['strict_brain_ood_gate']}, "
+            f"thresh={_runtime_settings['default_triage_threshold']}, "
+            f"skull={_runtime_settings['default_skull_strip']}, "
+            f"reg={_runtime_settings['allow_public_registration']}"
+        ),
+    )
+    return {"settings": dict(_runtime_settings)}
+
+
+@app.get("/admin/users")
+def admin_list_users(admin: Dict[str, Any] = Depends(require_admin_user)):
+    """List all workstation accounts with role, status, session count, and scan count."""
+    return {"users": auth_db.list_all_users()}
+
+
+@app.post("/admin/users")
+def admin_create_user(
+    payload: AdminCreateUserRequest,
+    admin: Dict[str, Any] = Depends(require_admin_user),
+):
+    """Create a user or administrator account from the Admin Panel."""
+    username = payload.username.strip()
+    email = payload.email.strip().lower()
+    if not username or len(username) < 2:
+        raise HTTPException(status_code=400, detail="Username must be at least 2 characters.")
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if len(payload.password) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
+    try:
+        created = auth_db.create_user_admin(
+            actor_username=admin["username"],
+            username=username,
+            email=email,
+            password=payload.password,
+            role=payload.role,
+        )
+        return {"user": created}
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+
+@app.patch("/admin/users/{user_id}")
+def admin_update_user(
+    user_id: int,
+    payload: AdminUpdateUserRequest,
+    admin: Dict[str, Any] = Depends(require_admin_user),
+):
+    """Update a user's role, active status, or password."""
+    try:
+        updated = auth_db.update_user_admin(
+            target_user_id=user_id,
+            actor=admin,
+            role=payload.role,
+            is_active=payload.is_active,
+            new_password=payload.new_password,
+        )
+        return {"user": updated}
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.delete("/admin/users/{user_id}")
+def admin_delete_user(user_id: int, admin: Dict[str, Any] = Depends(require_admin_user)):
+    """Delete a non-self user account and all associated sessions/scans."""
+    try:
+        auth_db.delete_user_admin(target_user_id=user_id, actor=admin)
+        return {"deleted": True, "user_id": user_id}
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/admin/scans")
+def admin_list_scans(admin: Dict[str, Any] = Depends(require_admin_user)):
+    """List recent MRI scan analyses across all accounts."""
+    return {"scans": auth_db.admin_list_all_runs(limit=100)}
+
+
+@app.get("/admin/scans/{analysis_id}")
+def admin_get_scan_detail(analysis_id: str, admin: Dict[str, Any] = Depends(require_admin_user)):
+    """Fetch any user's MRI analysis record for clinical/admin review."""
+    record = auth_db.admin_get_run_detail(analysis_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Scan run not found.")
+    return JSONResponse(content=record)
+
+
+@app.delete("/admin/scans/{analysis_id}")
+def admin_delete_scan(analysis_id: str, admin: Dict[str, Any] = Depends(require_admin_user)):
+    """Delete an MRI scan analysis record by analysis ID."""
+    ok = auth_db.admin_delete_run(analysis_id, admin["username"])
+    if not ok:
+        raise HTTPException(status_code=404, detail="Scan run not found.")
+    return {"deleted": True, "analysis_id": analysis_id}
+
+
+@app.get("/admin/audit")
+def admin_get_audit(admin: Dict[str, Any] = Depends(require_admin_user)):
+    """Fetch recent security and administrative audit events."""
+    return {"audit_logs": auth_db.list_audit_logs(limit=60)}
