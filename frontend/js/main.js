@@ -894,7 +894,13 @@ function drawScanCanvas(el) {
 }
 
 // Interactive 3D Anatomical Brain Mesh + Tumor Reconstruction
-function quadNormal(pts) {
+function faceNormal(pts) {
+  if (pts.length === 3) {
+    const [a, b, c] = pts;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  }
   const [a, b, c, d] = pts;
   const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2];
   const vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2];
@@ -912,7 +918,7 @@ function meshFaces(sampleFn, rows, columns, color, anchor, part) {
       const next = (j + 1) % columns;
       const nodes = [grid[i][j], grid[i + 1][j], grid[i + 1][next], grid[i][next]];
       let pts = nodes.map((n) => n.pt);
-      const nrm = quadNormal(pts);
+      const nrm = faceNormal(pts);
       const len = Math.hypot(nrm[0], nrm[1], nrm[2]);
       if (len < 1e-6) continue;
       const cx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) * 0.25 - anchor[0];
@@ -1039,13 +1045,51 @@ function buildLesionMesh() {
   }, 16, 30, [255, 74, 118], [cx, cy, cz], 'lesion');
 }
 
-const brainMesh = [
-  ...meshFaces((lat, lon) => cortex(1, lat, lon), 38, 64, [154, 184, 232], [0.25, 0.0, 0.0], 'cortex'),
-  ...meshFaces((lat, lon) => cortex(-1, lat, lon), 38, 64, [154, 184, 232], [-0.25, 0.0, 0.0], 'cortex'),
+const subcorticalMesh = [
   ...meshFaces((lat, lon) => cerebellum(1, lat, lon), 18, 32, [132, 152, 206], [0.20, 0.42, -0.54], 'cerebellum'),
   ...meshFaces((lat, lon) => cerebellum(-1, lat, lon), 18, 32, [132, 152, 206], [-0.20, 0.42, -0.54], 'cerebellum'),
   ...meshFaces(brainstem, 14, 20, [162, 178, 214], [0.0, 0.50, -0.21], 'brainstem')
 ];
+
+let brainMesh = [
+  ...meshFaces((lat, lon) => cortex(1, lat, lon), 38, 64, [154, 184, 232], [0.25, 0.0, 0.0], 'cortex'),
+  ...meshFaces((lat, lon) => cortex(-1, lat, lon), 38, 64, [154, 184, 232], [-0.25, 0.0, 0.0], 'cortex'),
+  ...subcorticalMesh
+];
+let realPialLoaded = false;
+
+async function loadRealPialMesh() {
+  if (realPialLoaded) return;
+  try {
+    const res = await fetch('/static/assets/pial_brain.json');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !Array.isArray(data.verts) || !Array.isArray(data.faces)) return;
+
+    const invScale = 0.92 / (data.scale || 1000);
+    const verts = [];
+    for (let i = 0; i < data.verts.length; i += 3) {
+      verts.push([data.verts[i] * invScale, data.verts[i + 1] * invScale, data.verts[i + 2] * invScale]);
+    }
+    const ao = Array.isArray(data.ao) ? data.ao : [];
+    const cortexTris = [];
+    const cortexColor = [154, 184, 232];
+    for (let i = 0; i < data.faces.length; i += 3) {
+      const i0 = data.faces[i], i1 = data.faces[i + 1], i2 = data.faces[i + 2];
+      const p0 = verts[i0], p1 = verts[i1], p2 = verts[i2];
+      if (!p0 || !p1 || !p2) continue;
+      const c = ((ao[i0] ?? 65) + (ao[i1] ?? 65) + (ao[i2] ?? 65)) / 300;
+      cortexTris.push({ points: [p0, p1, p2], color: cortexColor, crease: c, part: 'cortex' });
+    }
+    if (cortexTris.length > 0) {
+      brainMesh = [...cortexTris, ...subcorticalMesh];
+      realPialLoaded = true;
+      drawAllCanvases();
+    }
+  } catch (err) {
+    console.warn('[NeuroVision] Pial mesh fallback active:', err);
+  }
+}
 
 function drawModelCanvas(el) {
   const ctx = getCanvasCtx(el);
@@ -1053,7 +1097,7 @@ function drawModelCanvas(el) {
   const hero = el.hasAttribute('data-hero');
   const w = el.width;
   const h = el.height;
-  const unit = Math.min(w, h) * (hero ? 0.45 : 0.41) * (hero ? 1 : state.scale);
+  const unit = Math.min(w, h) * (hero ? 0.43 : 0.40) * (hero ? 1 : state.scale);
   const angle = hero ? 0.72 : state.yaw;
   const elev = hero ? -0.24 : state.pitch;
   const glass = hero ? true : state.glassBrain;
@@ -1074,7 +1118,7 @@ function drawModelCanvas(el) {
     const list = [];
     for (const { points, color, crease, part } of mesh) {
       const turned = points.map(rotate);
-      const nrm = quadNormal(turned);
+      const nrm = faceNormal(turned);
       const len = Math.hypot(nrm[0], nrm[1], nrm[2]);
       if (len < 1e-6) continue;
       const nzNorm = nrm[2] / len;
@@ -1086,6 +1130,8 @@ function drawModelCanvas(el) {
       const ao = part === 'cortex' ? (0.36 + 0.72 * crease) : part === 'cerebellum' ? (0.45 + 0.62 * crease) : 0.85;
       const spec = part === 'lesion' ? 0.35 * Math.pow(keyLight, 6) : 0.16 * Math.pow(keyLight, 8) * crease;
       const shade = ao * (0.42 + 0.68 * keyLight) + rim * (glass ? 0.42 : 0.16) + spec;
+      let depthSum = 0;
+      for (let k = 0; k < turned.length; k++) depthSum += turned[k][2];
 
       list.push({
         turned,
@@ -1094,7 +1140,7 @@ function drawModelCanvas(el) {
         nzNorm,
         rim,
         part,
-        depth: (turned[0][2] + turned[1][2] + turned[2][2] + turned[3][2]) * 0.25
+        depth: depthSum / turned.length
       });
     }
     list.sort((a, b) => a.depth - b.depth);
@@ -1115,9 +1161,9 @@ function drawModelCanvas(el) {
     for (const { turned, color, shade, rim } of list) {
       ctx.beginPath();
       ctx.moveTo(centerX + turned[0][0] * unit, centerY + turned[0][1] * unit);
-      ctx.lineTo(centerX + turned[1][0] * unit, centerY + turned[1][1] * unit);
-      ctx.lineTo(centerX + turned[2][0] * unit, centerY + turned[2][1] * unit);
-      ctx.lineTo(centerX + turned[3][0] * unit, centerY + turned[3][1] * unit);
+      for (let k = 1; k < turned.length; k++) {
+        ctx.lineTo(centerX + turned[k][0] * unit, centerY + turned[k][1] * unit);
+      }
       ctx.closePath();
 
       const base = isLightTheme && !isLesion ? [color[0] * 0.72, color[1] * 0.76, color[2] * 0.80] : color;
@@ -1127,10 +1173,12 @@ function drawModelCanvas(el) {
       const fill = 'rgb(' + r + ',' + g + ',' + b + ')';
       ctx.globalAlpha = typeof alpha === 'function' ? alpha(rim) : alpha;
       ctx.fillStyle = fill;
-      ctx.strokeStyle = isLesion ? 'rgba(255, 165, 190, 0.7)' : fill;
-      ctx.lineWidth = isLesion ? 0.6 : 0.7;
       ctx.fill();
-      ctx.stroke();
+      if (isLesion || !glass || turned.length === 4) {
+        ctx.strokeStyle = isLesion ? 'rgba(255, 165, 190, 0.7)' : fill;
+        ctx.lineWidth = isLesion ? 0.6 : 0.45;
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -2607,6 +2655,7 @@ async function bootWorkstation() {
 
   render();
   checkHealth();
+  loadRealPialMesh();
   await Promise.all([loadSamples(), loadUserHistory()]);
 }
 
