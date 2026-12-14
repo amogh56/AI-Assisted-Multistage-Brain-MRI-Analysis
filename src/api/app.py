@@ -520,6 +520,8 @@ def serve_dashboard(request: Request):
 
 
 @app.get("/favicon.ico", include_in_schema=False)
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+@app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
 def serve_favicon():
     """Return an inline SVG favicon to avoid browser 404s."""
     svg = (
@@ -529,6 +531,27 @@ def serve_favicon():
         '</svg>'
     )
     return Response(content=svg, media_type="image/svg+xml")
+
+
+@app.get("/.well-known/appspecific/com.chrome.devtools.json", include_in_schema=False)
+def chrome_devtools_probe():
+    """Silence Chromium/Brave DevTools workspace probe 404 in browser console."""
+    return JSONResponse(content={})
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def serve_robots():
+    return Response(content="User-agent: *\nDisallow:\n", media_type="text/plain")
+
+
+@app.get("/index.html", include_in_schema=False)
+def redirect_index():
+    return RedirectResponse(url="/", status_code=302)
+
+
+@app.get("/admin", include_in_schema=False)
+def redirect_admin():
+    return RedirectResponse(url="/#admin", status_code=302)
 
 
 @app.get("/login")

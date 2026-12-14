@@ -2240,10 +2240,18 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (btn.dataset.admDelScan) {
-    apiFetch('/admin/scans/' + encodeURIComponent(btn.dataset.admDelScan), { method: 'DELETE' })
+    const delId = btn.dataset.admDelScan;
+    apiFetch('/admin/scans/' + encodeURIComponent(delId), { method: 'DELETE' })
       .then(async (res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        showToast('Scan #' + btn.dataset.admDelScan + ' deleted', 'info');
+        state.history = state.history.filter((h) => h.id !== delId);
+        state.sessionCache.delete(delId);
+        if (state.activeResult && state.activeResult.analysis_id === delId) {
+          state.activeResult = null;
+          state.loadedImages = { raw: null, gradcam: null, mask: null, overlay: null };
+          state.stage = 0;
+        }
+        showToast('Scan #' + delId + ' deleted', 'info');
         await loadAdminData(false);
       })
       .catch((err) => showToast('Delete failed: ' + err.message, 'error'));
