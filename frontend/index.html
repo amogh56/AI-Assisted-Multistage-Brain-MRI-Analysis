@@ -19,9 +19,9 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="/static/css/style.css?v=4.0.1">
-  <script defer src="/static/js/research.js?v=4.0.1"></script>
-  <script defer src="/static/js/main.js?v=4.0.1"></script>
+  <link rel="stylesheet" href="/static/css/style.css?v=4.1.0">
+  <script defer src="/static/js/research.js?v=4.1.0"></script>
+  <script defer src="/static/js/main.js?v=4.1.0"></script>
 </head>
 
 <body>
@@ -42,10 +42,6 @@
       <button type="button" id="nav-admin-btn" data-page="admin" data-nav="admin" class="sidebtn" hidden>
         <span aria-hidden="true">⚙</span>
         <span>Admin Console</span>
-      </button>
-      <button type="button" data-page="assistant" data-nav="assistant" class="sidebtn">
-        <span aria-hidden="true">✧</span>
-        <span>Neuro Assistant</span>
       </button>
       <a href="#about" data-nav="about">
         <span aria-hidden="true">ⓘ</span>
@@ -75,11 +71,7 @@
           <option value="emerald">Surgical Sage</option>
           <option value="violet">Obsidian Violet</option>
         </select>
-        <span class="demo" id="header-status-pill">
-          <i aria-hidden="true"></i>
-          <span id="header-case-pill">Ready · ResNet-18 + U-Net</span>
-        </span>
-        <button type="button" class="primary" data-page="upload">＋ New analysis</button>
+        <button type="button" class="primary" data-page="upload">＋ Upload MRI</button>
         <span class="demo" id="user-badge" title="Signed-in account">Researcher</span>
         <button type="button" id="btn-logout" title="Sign out of NeuroVision AI">Sign out</button>
       </div>

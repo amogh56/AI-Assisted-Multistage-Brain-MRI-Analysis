@@ -8,17 +8,19 @@
 
 const views = {
   dashboard: ['▦', 'Dashboard'],
-  upload: ['⇧', 'MRI Upload Studio'],
+  upload: ['⇧', 'Upload MRI'],
   workspace: ['⊞', 'MRI Analysis'],
-  pipeline: ['≋', 'Analysis Pipeline'],
   viewer: ['◇', '3D Viewer'],
-  explain: ['✧', 'Explainable AI'],
   history: ['◷', 'Scan History'],
   reports: ['▤', 'Reports'],
+  pipeline: ['≋', 'Analysis Pipeline'],
+  explain: ['✧', 'Explainable AI'],
   assistant: ['✧', 'Neuro Assistant'],
   about: ['ⓘ', 'Research notebook'],
   admin: ['⚙', 'Admin Console']
 };
+
+const sidebarNavIds = ['dashboard', 'upload', 'workspace', 'viewer', 'history', 'reports'];
 
 const stages = ['Preprocess', 'Detect', 'Segment', 'Quantify', 'Explain', 'Report'];
 const defaultStageDetails = [
@@ -103,14 +105,16 @@ function escapeHtml(str) {
 // ==========================================
 const navEl = $('#nav');
 if (navEl) {
-  navEl.innerHTML = Object.entries(views)
-    .slice(0, 8)
-    .map(([id, [icon, label]]) => (
-      '<a href="#' + id + '" data-nav="' + id + '">' +
-      '<span class="icon" aria-hidden="true">' + icon + '</span>' +
-      '<span>' + label + '</span>' +
-      '</a>'
-    ))
+  navEl.innerHTML = sidebarNavIds
+    .map((id) => {
+      const [icon, label] = views[id];
+      return (
+        '<a href="#' + id + '" data-nav="' + id + '">' +
+        '<span class="icon" aria-hidden="true">' + icon + '</span>' +
+        '<span>' + label + '</span>' +
+        '</a>'
+      );
+    })
     .join('');
 }
 
@@ -416,28 +420,26 @@ function render() {
       '<div class="hero-copy">' +
       '<div class="eyebrow">AI-ASSISTED BRAIN MRI ANALYSIS</div>' +
       '<h1>From MRI to <span>Explainable Intelligence.</span></h1>' +
-      '<p>Multistage deep learning pipeline integrating ResNet-18 screening, 4-class subtyping, 2D U-Net segmentation, physical volumetry, and Grad-CAM saliency.</p>' +
+      '<p>Upload or drag any brain MRI to run ResNet-18 triage, 4-class subtyping, 2D U-Net segmentation, physical volumetry, and Grad-CAM saliency.</p>' +
       '<div class="actions">' +
-      '<button type="button" class="primary" data-run>Run benchmark MRI</button>' +
-      '<button type="button" data-page="upload">Upload scan</button>' +
-      '<button type="button" data-page="about">Research notebook</button>' +
+      '<button type="button" class="primary" data-page="upload">Upload Brain MRI</button>' +
+      '<button type="button" data-run>Run Sample MRI</button>' +
+      (state.activeResult ? '<button type="button" data-page="workspace">View Active Results →</button>' : '') +
       '</div>' +
       '</div>' +
       '<div class="hero-visual"><canvas data-model data-hero aria-hidden="true"></canvas></div>' +
       '</section>' +
       renderRejectionAlert() +
-      head('MRI Analysis Workspace', 'Active case: ' + escapeHtml(s.caseLabel) + ' · Live FastAPI + PyTorch inference', '<button type="button" data-page="workspace">Open full workspace</button>') +
+      head('Active Case Summary', escapeHtml(s.caseLabel), state.activeResult ? '<button type="button" data-page="workspace">Open MRI Analysis →</button>' : '') +
       metricsRow() +
-      scanRow() +
-      sliders() +
       pipeBlock()
     ),
 
     upload: () => {
       const selectedSample = state.samples.find((item) => item.id === state.activeSampleId) || state.samples[0];
       const runSampleBtnLabel = selectedSample
-        ? ('Run "' + (selectedSample.category || selectedSample.name) + '" benchmark')
-        : 'Run selected benchmark';
+        ? ('Analyze "' + (selectedSample.category || selectedSample.name) + '" Sample')
+        : 'Analyze Sample';
       const sampleCardsHtml = state.samples.length
         ? state.samples.map((sample) => (
           '<button type="button" class="sample-card' + (state.activeSampleId === sample.id ? ' active' : '') + '" data-sample="' + escapeHtml(sample.id) + '" title="Click to select · Double-click to run immediately" aria-pressed="' + (state.activeSampleId === sample.id ? 'true' : 'false') + '">' +
@@ -452,37 +454,39 @@ function render() {
         : '<p>Loading sample cases from backend…</p>';
 
       return (
-        title('MRI Upload Studio', 'Upload or drop a cranial MRI scan for real PyTorch inference, or run a clinical benchmark case.') +
+        title('Upload Brain MRI', 'Drop a local or web brain MRI image to start, or analyze a clinical benchmark sample.') +
         '<div class="grid2">' +
         '<section class="card stack">' +
-        '<h2>Upload Cranial MRI Scan</h2>' +
+        '<h2>Upload or Drop Scan</h2>' +
         '<div class="drop" id="drop" role="region" aria-label="MRI upload dropzone">' +
         '<div>' +
-        '<strong>Drop a brain MRI slice here</strong>' +
-        '<p>PNG, JPG, WEBP or BMP images execute full live PyTorch inference · NIfTI/DICOM headers are inspected locally</p>' +
+        '<strong>Drop brain MRI image here</strong>' +
+        '<p>Supports local PNG/JPG/WEBP/BMP files or dragged web images · Validated by Stage 1 Brain MRI Gate</p>' +
         '<label class="button" for="file">Choose MRI file</label>' +
         '<input style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none" type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.nii,.nii.gz,.dcm,.dicom">' +
         '</div>' +
         '</div>' +
+        '<details class="advanced-params">' +
+        '<summary>Advanced Voxel &amp; Threshold Settings (Optional)</summary>' +
         '<div class="param-grid">' +
         '<div class="param-field"><label for="spacing-x">Δx Spacing (mm)</label><input id="spacing-x" type="number" min="0.1" max="5" step="0.1" value="' + state.spacingX + '"></div>' +
         '<div class="param-field"><label for="spacing-y">Δy Spacing (mm)</label><input id="spacing-y" type="number" min="0.1" max="5" step="0.1" value="' + state.spacingY + '"></div>' +
         '<div class="param-field"><label for="slice-z">Δz Thickness (mm)</label><input id="slice-z" type="number" min="0.5" max="10" step="0.5" value="' + state.sliceZ + '"></div>' +
         '</div>' +
-        '<div class="param-row-inline">' +
+        '<div class="param-row-inline" style="margin-block-start:10px">' +
         '<label class="checkbox-inline"><input id="chk-skull-strip" type="checkbox"' + (state.doSkullStrip ? ' checked' : '') + '> Otsu Skull-Stripping</label>' +
         '<label style="font-size:0.84rem;color:var(--muted)">Triage threshold: <strong id="thresh-read" class="cyan">' + state.triageThreshold + '%</strong> <input id="triage-thresh" type="range" min="10" max="90" step="5" value="' + state.triageThreshold + '"></label>' +
         '</div>' +
-        '<div aria-live="polite" id="file-info">' + escapeHtml(state.localInspectNote || 'Uploaded images are validated by Stage 1 MRI Quality Gate before inference.') + '</div>' +
+        '</details>' +
+        '<div aria-live="polite" id="file-info">' + escapeHtml(state.localInspectNote || 'Ready for cranial MRI scan input.') + '</div>' +
         '<img class="preview" id="file-preview" alt="Uploaded MRI preview"' + (state.previewUrl ? ' src="' + state.previewUrl + '"' : ' hidden') + '>' +
         '</section>' +
         '<section class="card stack">' +
-        '<h2>Clinical Sample Benchmarks (/samples)</h2>' +
-        '<p>Click a sample case below to select it, then run all 6 AI stages (or double-click to run directly).</p>' +
+        '<h2>Clinical Sample Benchmarks</h2>' +
+        '<p>Select a sample below and click Analyze (or double-click a sample card).</p>' +
         '<div class="sample-grid" id="samples-list">' + sampleCardsHtml + '</div>' +
         '<div class="actions">' +
         '<button type="button" class="primary" data-run id="btn-run-selected">' + escapeHtml(runSampleBtnLabel) + '</button>' +
-        '<button type="button" data-page="workspace"' + (state.activeResult ? '' : ' disabled title="Run an analysis first"') + '>Open MRI Analysis</button>' +
         '</div>' +
         '</section>' +
         '</div>'
@@ -490,21 +494,25 @@ function render() {
     },
 
     workspace: () => (
-      title('MRI Analysis Workspace', 'Synchronized multi-stage view · Active case: ' + escapeHtml(s.caseLabel)) +
+      title('MRI Analysis', 'Complete diagnostic view · Active case: ' + escapeHtml(s.caseLabel)) +
       renderEmptyStateCallout() +
       renderRejectionAlert() +
       metricsRow() +
       scanRow() +
       sliders() +
       subtypeProbCard() +
+      '<article class="card" style="margin-block-start:12px">' +
+      '<h2>Clinical Impression &amp; Interpretation</h2>' +
+      '<p>' + renderImpressionHtml() + '</p>' +
+      '</article>' +
       '<section class="card" style="margin-block-start:12px">' +
-      head('Interactive Tumor Lens', 'Drag the reveal slider to sweep the U-Net segmentation overlay across the original MRI.') +
+      head('Interactive Tumor Lens', 'Sweep the U-Net segmentation overlay across the original MRI.') +
       '<canvas data-scan="lens" class="imaging lens" role="img" aria-label="Original MRI and U-Net segmentation comparison lens"></canvas>' +
       '<div class="controlbar">' +
       '<label>Reveal segmentation overlay <input data-control="split" type="range" min="0" max="1" step="0.01" value="' + state.split + '"></label>' +
       '</div>' +
       '</section>' +
-      renderFlowBar('upload', '← Upload Another Scan', [['pipeline', 'Pipeline Details', false], ['viewer', 'Explore 3D Viewer →', true], ['explain', 'Grad-CAM', false], ['reports', 'Reports', false]])
+      renderFlowBar('upload', '← Upload Another Scan', [['viewer', '3D Brain Viewer →', true], ['reports', 'Export Report →', false]])
     ),
 
     pipeline: () => {
@@ -581,7 +589,6 @@ function render() {
       (s.isTumor && s.volumeCm3 > 0 ? 'Focal segmented mass (' + s.volumeStr + ') is rendered inside the cranial hemisphere.' : 'No neoplasm detected; healthy brain anatomy rendered.') + '</p>' +
       '<div class="actions">' +
       '<button type="button" data-page="workspace">← MRI Analysis</button>' +
-      '<button type="button" data-page="explain">Inspect Grad-CAM</button>' +
       '<button type="button" class="primary" data-page="reports">Open Report →</button>' +
       '</div>' +
       '</section>' +
@@ -676,7 +683,6 @@ function render() {
       return (
         title('Diagnostic Reports & Export', 'Export print-ready PDF summaries, print executive sheets, or copy structured JSON.') +
         renderEmptyStateCallout('Run an MRI scan or benchmark case first to generate downloadable PDF, print, and JSON reports.') +
-        metricsRow() +
         '<div class="grid2">' +
         '<article class="card stack">' +
         '<h2>Executive Report Summary</h2>' +
@@ -1478,9 +1484,9 @@ function renderAdminConsolePage() {
     return (
       title('Admin Console', 'Restricted system administration workspace.') +
       '<section class="card stack">' +
-        '<h2>Administrator Access Required</h2>' +
-        '<p>Your account (' + escapeHtml(state.currentUser ? state.currentUser.username : 'researcher') + ') holds the standard <strong>researcher</strong> role. Sign in with an administrator account to manage users, pipeline thresholds, and audit logs.</p>' +
-        '<div class="actions"><button type="button" class="primary" data-page="dashboard">← Back to Dashboard</button></div>' +
+      '<h2>Administrator Access Required</h2>' +
+      '<p>Your account (' + escapeHtml(state.currentUser ? state.currentUser.username : 'researcher') + ') holds the standard <strong>researcher</strong> role. Sign in with an administrator account to manage users, pipeline thresholds, and audit logs.</p>' +
+      '<div class="actions"><button type="button" class="primary" data-page="dashboard">← Back to Dashboard</button></div>' +
       '</section>'
     );
   }
@@ -1520,97 +1526,97 @@ function renderAdminConsolePage() {
     const totalSub = subtypes.reduce((acc, x) => acc + Number(x.count || 0), 0) || 1;
     bodyHtml +=
       '<div class="metrics4">' +
-        metric('Registered Users', String(uStats.total || 0), 'cyan', '☺', (uStats.active || 0) + ' active · ' + (uStats.active_sessions || 0) + ' sessions') +
-        metric('Total MRI Scans', String(sStats.total || 0), 'violet', '⊞', (sStats.healthy || 0) + ' healthy · across all accounts') +
-        metric('Tumors Detected', String(sStats.tumor_detected || 0), 'red', '⊙', 'Avg volume: ' + Number(sStats.avg_tumor_volume_cm3 || 0).toFixed(2) + ' cm³') +
-        metric('Stage 1 Rejections', String(sStats.rejected_non_mri || 0), 'amber', '⚠', 'Avg conf: ' + Number(sStats.avg_confidence || 0).toFixed(1) + '%') +
+      metric('Registered Users', String(uStats.total || 0), 'cyan', '☺', (uStats.active || 0) + ' active · ' + (uStats.active_sessions || 0) + ' sessions') +
+      metric('Total MRI Scans', String(sStats.total || 0), 'violet', '⊞', (sStats.healthy || 0) + ' healthy · across all accounts') +
+      metric('Tumors Detected', String(sStats.tumor_detected || 0), 'red', '⊙', 'Avg volume: ' + Number(sStats.avg_tumor_volume_cm3 || 0).toFixed(2) + ' cm³') +
+      metric('Stage 1 Rejections', String(sStats.rejected_non_mri || 0), 'amber', '⚠', 'Avg conf: ' + Number(sStats.avg_confidence || 0).toFixed(1) + '%') +
       '</div>' +
       '<div class="grid2">' +
-        '<section class="card">' +
-          head('Model Checkpoints & Hardware', 'Device: ' + escapeHtml(sys.device || 'Checking…') + ' · PyTorch ' + escapeHtml(sys.torch_version || '--')) +
-          '<div class="tablewrap" tabindex="0"><table>' +
-            '<thead><tr><th>Module</th><th>File</th><th>Status</th><th>Size</th></tr></thead>' +
-            '<tbody>' +
-              (models.length
-                ? models.map((m) => (
-                    '<tr>' +
-                      '<td><strong>' + escapeHtml(m.name) + '</strong></td>' +
-                      '<td class="mono">' + escapeHtml(m.filename) + '</td>' +
-                      '<td><span class="badge ' + (m.available ? 'ok' : 'off') + '">' + (m.available ? (m.loaded_in_memory ? 'Loaded' : 'Ready') : 'Missing') + '</span></td>' +
-                      '<td class="mono">' + Number(m.size_mb || 0).toFixed(2) + ' MB</td>' +
-                    '</tr>'
-                  )).join('')
-                : '<tr><td colspan="4">Loading model telemetry…</td></tr>') +
-            '</tbody>' +
-          '</table></div>' +
-        '</section>' +
-        '<section class="card">' +
-          head('Global Findings Breakdown', 'All scan classifications stored in SQLite') +
-          (subtypes.length
-            ? '<div class="stack">' + subtypes.map((item) => {
-                const pct = ((Number(item.count || 0) / totalSub) * 100).toFixed(1);
-                return (
-                  '<div class="prob-item">' +
-                    '<div class="prob-head"><span>' + escapeHtml(item.subtype) + '</span><span class="cyan">' + item.count + ' (' + pct + '%)</span></div>' +
-                    '<div class="bar"><b style="--pct:' + pct + '%"></b></div>' +
-                  '</div>'
-                );
-              }).join('') + '</div>'
-            : '<p>No scans analyzed yet across accounts.</p>') +
-        '</section>' +
+      '<section class="card">' +
+      head('Model Checkpoints & Hardware', 'Device: ' + escapeHtml(sys.device || 'Checking…') + ' · PyTorch ' + escapeHtml(sys.torch_version || '--')) +
+      '<div class="tablewrap" tabindex="0"><table>' +
+      '<thead><tr><th>Module</th><th>File</th><th>Status</th><th>Size</th></tr></thead>' +
+      '<tbody>' +
+      (models.length
+        ? models.map((m) => (
+          '<tr>' +
+          '<td><strong>' + escapeHtml(m.name) + '</strong></td>' +
+          '<td class="mono">' + escapeHtml(m.filename) + '</td>' +
+          '<td><span class="badge ' + (m.available ? 'ok' : 'off') + '">' + (m.available ? (m.loaded_in_memory ? 'Loaded' : 'Ready') : 'Missing') + '</span></td>' +
+          '<td class="mono">' + Number(m.size_mb || 0).toFixed(2) + ' MB</td>' +
+          '</tr>'
+        )).join('')
+        : '<tr><td colspan="4">Loading model telemetry…</td></tr>') +
+      '</tbody>' +
+      '</table></div>' +
+      '</section>' +
+      '<section class="card">' +
+      head('Global Findings Breakdown', 'All scan classifications stored in SQLite') +
+      (subtypes.length
+        ? '<div class="stack">' + subtypes.map((item) => {
+          const pct = ((Number(item.count || 0) / totalSub) * 100).toFixed(1);
+          return (
+            '<div class="prob-item">' +
+            '<div class="prob-head"><span>' + escapeHtml(item.subtype) + '</span><span class="cyan">' + item.count + ' (' + pct + '%)</span></div>' +
+            '<div class="bar"><b style="--pct:' + pct + '%"></b></div>' +
+            '</div>'
+          );
+        }).join('') + '</div>'
+        : '<p>No scans analyzed yet across accounts.</p>') +
+      '</section>' +
       '</div>';
   } else if (adm.tab === 'users') {
     const q = (adm.userSearch || '').trim().toLowerCase();
     const filteredUsers = adm.users.filter((u) => !q || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
     bodyHtml +=
       '<section class="card stack" style="margin-block-end:14px">' +
-        '<h2>Create Account</h2>' +
-        '<form id="admin-create-user-form" class="admin-form-grid">' +
-          '<div class="admin-field"><label for="adm-new-username">Username</label><input class="inline-input" id="adm-new-username" type="text" required minlength="2" placeholder="dr_sharma"></div>' +
-          '<div class="admin-field"><label for="adm-new-email">Email</label><input class="inline-input" id="adm-new-email" type="email" required placeholder="sharma@hospital.org"></div>' +
-          '<div class="admin-field"><label for="adm-new-password">Password</label><input class="inline-input" id="adm-new-password" type="password" required minlength="4" placeholder="Min 4 characters"></div>' +
-          '<div class="admin-field"><label for="adm-new-role">Role</label><select class="inline-input" id="adm-new-role"><option value="researcher">Researcher</option><option value="admin">Administrator</option></select></div>' +
-          '<div class="actions"><button type="submit" class="primary">Create User</button></div>' +
-        '</form>' +
+      '<h2>Create Account</h2>' +
+      '<form id="admin-create-user-form" class="admin-form-grid">' +
+      '<div class="admin-field"><label for="adm-new-username">Username</label><input class="inline-input" id="adm-new-username" type="text" required minlength="2" placeholder="dr_sharma"></div>' +
+      '<div class="admin-field"><label for="adm-new-email">Email</label><input class="inline-input" id="adm-new-email" type="email" required placeholder="sharma@hospital.org"></div>' +
+      '<div class="admin-field"><label for="adm-new-password">Password</label><input class="inline-input" id="adm-new-password" type="password" required minlength="4" placeholder="Min 4 characters"></div>' +
+      '<div class="admin-field"><label for="adm-new-role">Role</label><select class="inline-input" id="adm-new-role"><option value="researcher">Researcher</option><option value="admin">Administrator</option></select></div>' +
+      '<div class="actions"><button type="submit" class="primary">Create User</button></div>' +
+      '</form>' +
       '</section>' +
       '<section class="card">' +
-        head('Registered Workstation Accounts', 'Manage roles, disable accounts, reset passwords, or remove inactive users.', '<input class="inline-input" style="max-inline-size:240px" id="adm-user-search" type="search" placeholder="Search username or email…" value="' + escapeHtml(adm.userSearch) + '">') +
-        '<div class="tablewrap" tabindex="0"><table>' +
-          '<thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Scans</th><th>Sessions</th><th>Actions</th></tr></thead>' +
-          '<tbody>' +
-            (filteredUsers.length
-              ? filteredUsers.map((u) => {
-                  const isSelf = state.currentUser && u.id === state.currentUser.id;
-                  const nextRole = u.role === 'admin' ? 'researcher' : 'admin';
-                  return (
-                    '<tr>' +
-                      '<td><strong>' + escapeHtml(u.username) + '</strong>' + (isSelf ? ' <span class="badge">You</span>' : '') + '</td>' +
-                      '<td>' + escapeHtml(u.email) + '</td>' +
-                      '<td><span class="badge ' + (u.role === 'admin' ? 'admin' : '') + '">' + escapeHtml(u.role) + '</span></td>' +
-                      '<td><span class="badge ' + (u.is_active ? 'ok' : 'off') + '">' + (u.is_active ? 'Active' : 'Disabled') + '</span></td>' +
-                      '<td class="mono">' + u.scan_count + '</td>' +
-                      '<td class="mono">' + u.active_sessions + '</td>' +
-                      '<td>' +
-                        '<div class="actions">' +
-                          '<button type="button" class="btn-sm" data-adm-role="' + u.id + '" data-next-role="' + nextRole + '"' + (isSelf ? ' disabled' : '') + '>' + (u.role === 'admin' ? 'Demote' : 'Make Admin') + '</button>' +
-                          '<button type="button" class="btn-sm" data-adm-toggle="' + u.id + '" data-next-active="' + (!u.is_active) + '"' + (isSelf ? ' disabled' : '') + '>' + (u.is_active ? 'Disable' : 'Enable') + '</button>' +
-                          '<button type="button" class="btn-sm" data-adm-pw-open="' + u.id + '">Reset PW</button>' +
-                          '<button type="button" class="btn-sm btn-danger" data-adm-del-user="' + u.id + '"' + (isSelf ? ' disabled' : '') + '>Delete</button>' +
-                        '</div>' +
-                        (adm.resetUserId === u.id
-                          ? '<div class="admin-pw-box">' +
-                              '<input class="inline-input" style="max-inline-size:170px" type="password" id="adm-pw-input-' + u.id + '" placeholder="New password (4+ chars)">' +
-                              '<button type="button" class="btn-sm primary" data-adm-pw-save="' + u.id + '">Save</button>' +
-                              '<button type="button" class="btn-sm" data-adm-pw-cancel>Cancel</button>' +
-                            '</div>'
-                          : '') +
-                      '</td>' +
-                    '</tr>'
-                  );
-                }).join('')
-              : '<tr><td colspan="7">No matching accounts found.</td></tr>') +
-          '</tbody>' +
-        '</table></div>' +
+      head('Registered Workstation Accounts', 'Manage roles, disable accounts, reset passwords, or remove inactive users.', '<input class="inline-input" style="max-inline-size:240px" id="adm-user-search" type="search" placeholder="Search username or email…" value="' + escapeHtml(adm.userSearch) + '">') +
+      '<div class="tablewrap" tabindex="0"><table>' +
+      '<thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Scans</th><th>Sessions</th><th>Actions</th></tr></thead>' +
+      '<tbody>' +
+      (filteredUsers.length
+        ? filteredUsers.map((u) => {
+          const isSelf = state.currentUser && u.id === state.currentUser.id;
+          const nextRole = u.role === 'admin' ? 'researcher' : 'admin';
+          return (
+            '<tr>' +
+            '<td><strong>' + escapeHtml(u.username) + '</strong>' + (isSelf ? ' <span class="badge">You</span>' : '') + '</td>' +
+            '<td>' + escapeHtml(u.email) + '</td>' +
+            '<td><span class="badge ' + (u.role === 'admin' ? 'admin' : '') + '">' + escapeHtml(u.role) + '</span></td>' +
+            '<td><span class="badge ' + (u.is_active ? 'ok' : 'off') + '">' + (u.is_active ? 'Active' : 'Disabled') + '</span></td>' +
+            '<td class="mono">' + u.scan_count + '</td>' +
+            '<td class="mono">' + u.active_sessions + '</td>' +
+            '<td>' +
+            '<div class="actions">' +
+            '<button type="button" class="btn-sm" data-adm-role="' + u.id + '" data-next-role="' + nextRole + '"' + (isSelf ? ' disabled' : '') + '>' + (u.role === 'admin' ? 'Demote' : 'Make Admin') + '</button>' +
+            '<button type="button" class="btn-sm" data-adm-toggle="' + u.id + '" data-next-active="' + (!u.is_active) + '"' + (isSelf ? ' disabled' : '') + '>' + (u.is_active ? 'Disable' : 'Enable') + '</button>' +
+            '<button type="button" class="btn-sm" data-adm-pw-open="' + u.id + '">Reset PW</button>' +
+            '<button type="button" class="btn-sm btn-danger" data-adm-del-user="' + u.id + '"' + (isSelf ? ' disabled' : '') + '>Delete</button>' +
+            '</div>' +
+            (adm.resetUserId === u.id
+              ? '<div class="admin-pw-box">' +
+              '<input class="inline-input" style="max-inline-size:170px" type="password" id="adm-pw-input-' + u.id + '" placeholder="New password (4+ chars)">' +
+              '<button type="button" class="btn-sm primary" data-adm-pw-save="' + u.id + '">Save</button>' +
+              '<button type="button" class="btn-sm" data-adm-pw-cancel>Cancel</button>' +
+              '</div>'
+              : '') +
+            '</td>' +
+            '</tr>'
+          );
+        }).join('')
+        : '<tr><td colspan="7">No matching accounts found.</td></tr>') +
+      '</tbody>' +
+      '</table></div>' +
       '</section>';
   } else if (adm.tab === 'scans') {
     const filteredScans = adm.scans.filter((item) => {
@@ -1621,84 +1627,84 @@ function renderAdminConsolePage() {
     });
     bodyHtml +=
       '<section class="card">' +
-        head(
-          'Global MRI Scan Archive',
-          'Audit predictions across all users or open any scan inside MRI Analysis.',
-          '<div class="actions">' +
-            '<select class="theme-select" id="adm-scan-filter" aria-label="Filter scans">' +
-              '<option value="all"' + (adm.scanFilter === 'all' ? ' selected' : '') + '>All Scans</option>' +
-              '<option value="tumor"' + (adm.scanFilter === 'tumor' ? ' selected' : '') + '>Tumor Detected</option>' +
-              '<option value="healthy"' + (adm.scanFilter === 'healthy' ? ' selected' : '') + '>Healthy</option>' +
-              '<option value="rejected"' + (adm.scanFilter === 'rejected' ? ' selected' : '') + '>Stage 1 Rejected</option>' +
-            '</select>' +
-            '<button type="button" class="btn-sm" id="adm-export-csv">Export CSV</button>' +
-          '</div>'
-        ) +
-        '<div class="tablewrap" tabindex="0"><table>' +
-          '<thead><tr><th>ID</th><th>Account</th><th>Scan File</th><th>Finding</th><th>Confidence</th><th>Volume</th><th>Actions</th></tr></thead>' +
-          '<tbody>' +
-            (filteredScans.length
-              ? filteredScans.map((item) => (
-                  '<tr>' +
-                    '<td class="mono">#' + escapeHtml(item.id) + '</td>' +
-                    '<td><strong>' + escapeHtml(item.owner) + '</strong></td>' +
-                    '<td>' + escapeHtml(item.filename) + '<small style="display:block;color:var(--muted)">' + escapeHtml(new Date(item.timestamp).toLocaleString()) + '</small></td>' +
-                    '<td><span class="' + (item.valid === false ? 'amber' : item.isTumor ? 'red' : 'green') + '">' + escapeHtml(item.subtype) + '</span></td>' +
-                    '<td class="mono">' + (item.valid === false ? 'N/A' : Number(item.confidence).toFixed(1) + '%') + '</td>' +
-                    '<td class="mono">' + Number(item.volumeCm3).toFixed(3) + ' cm³</td>' +
-                    '<td><div class="actions">' +
-                      '<button type="button" class="btn-sm primary" data-adm-inspect="' + escapeHtml(item.id) + '">Inspect</button>' +
-                      '<button type="button" class="btn-sm btn-danger" data-adm-del-scan="' + escapeHtml(item.id) + '">Delete</button>' +
-                    '</div></td>' +
-                  '</tr>'
-                )).join('')
-              : '<tr><td colspan="7">No scans match the selected filter.</td></tr>') +
-          '</tbody>' +
-        '</table></div>' +
+      head(
+        'Global MRI Scan Archive',
+        'Audit predictions across all users or open any scan inside MRI Analysis.',
+        '<div class="actions">' +
+        '<select class="theme-select" id="adm-scan-filter" aria-label="Filter scans">' +
+        '<option value="all"' + (adm.scanFilter === 'all' ? ' selected' : '') + '>All Scans</option>' +
+        '<option value="tumor"' + (adm.scanFilter === 'tumor' ? ' selected' : '') + '>Tumor Detected</option>' +
+        '<option value="healthy"' + (adm.scanFilter === 'healthy' ? ' selected' : '') + '>Healthy</option>' +
+        '<option value="rejected"' + (adm.scanFilter === 'rejected' ? ' selected' : '') + '>Stage 1 Rejected</option>' +
+        '</select>' +
+        '<button type="button" class="btn-sm" id="adm-export-csv">Export CSV</button>' +
+        '</div>'
+      ) +
+      '<div class="tablewrap" tabindex="0"><table>' +
+      '<thead><tr><th>ID</th><th>Account</th><th>Scan File</th><th>Finding</th><th>Confidence</th><th>Volume</th><th>Actions</th></tr></thead>' +
+      '<tbody>' +
+      (filteredScans.length
+        ? filteredScans.map((item) => (
+          '<tr>' +
+          '<td class="mono">#' + escapeHtml(item.id) + '</td>' +
+          '<td><strong>' + escapeHtml(item.owner) + '</strong></td>' +
+          '<td>' + escapeHtml(item.filename) + '<small style="display:block;color:var(--muted)">' + escapeHtml(new Date(item.timestamp).toLocaleString()) + '</small></td>' +
+          '<td><span class="' + (item.valid === false ? 'amber' : item.isTumor ? 'red' : 'green') + '">' + escapeHtml(item.subtype) + '</span></td>' +
+          '<td class="mono">' + (item.valid === false ? 'N/A' : Number(item.confidence).toFixed(1) + '%') + '</td>' +
+          '<td class="mono">' + Number(item.volumeCm3).toFixed(3) + ' cm³</td>' +
+          '<td><div class="actions">' +
+          '<button type="button" class="btn-sm primary" data-adm-inspect="' + escapeHtml(item.id) + '">Inspect</button>' +
+          '<button type="button" class="btn-sm btn-danger" data-adm-del-scan="' + escapeHtml(item.id) + '">Delete</button>' +
+          '</div></td>' +
+          '</tr>'
+        )).join('')
+        : '<tr><td colspan="7">No scans match the selected filter.</td></tr>') +
+      '</tbody>' +
+      '</table></div>' +
       '</section>';
   } else if (adm.tab === 'settings') {
     bodyHtml +=
       '<section class="card stack">' +
-        '<h2>AI Pipeline &amp; Access Controls</h2>' +
-        '<p>Configure server-side Stage 1 validation strictness, workstation defaults, and public self-registration.</p>' +
-        '<label class="checkbox-inline"><input type="checkbox" id="adm-set-ood"' + (st.strict_brain_ood_gate ? ' checked' : '') + '> Strict Brain-Only OOD Validation Gate (rejects non-brain scans &amp; photos)</label>' +
-        '<label class="checkbox-inline"><input type="checkbox" id="adm-set-skull"' + (st.default_skull_strip ? ' checked' : '') + '> Enable Otsu Skull-Stripping by default</label>' +
-        '<label class="checkbox-inline"><input type="checkbox" id="adm-set-reg"' + (st.allow_public_registration ? ' checked' : '') + '> Allow public self-registration on /login</label>' +
-        '<div class="controlbar">' +
-          '<label>Default Triage Threshold <input id="adm-set-thresh" type="range" min="10" max="95" step="5" value="' + Math.round(Number(st.default_triage_threshold || 0.5) * 100) + '"> <output id="adm-set-thresh-out">' + Math.round(Number(st.default_triage_threshold || 0.5) * 100) + '%</output></label>' +
-        '</div>' +
-        '<div class="actions"><button type="button" class="primary" id="adm-save-settings">Save System Settings</button></div>' +
+      '<h2>AI Pipeline &amp; Access Controls</h2>' +
+      '<p>Configure server-side Stage 1 validation strictness, workstation defaults, and public self-registration.</p>' +
+      '<label class="checkbox-inline"><input type="checkbox" id="adm-set-ood"' + (st.strict_brain_ood_gate ? ' checked' : '') + '> Strict Brain-Only OOD Validation Gate (rejects non-brain scans &amp; photos)</label>' +
+      '<label class="checkbox-inline"><input type="checkbox" id="adm-set-skull"' + (st.default_skull_strip ? ' checked' : '') + '> Enable Otsu Skull-Stripping by default</label>' +
+      '<label class="checkbox-inline"><input type="checkbox" id="adm-set-reg"' + (st.allow_public_registration ? ' checked' : '') + '> Allow public self-registration on /login</label>' +
+      '<div class="controlbar">' +
+      '<label>Default Triage Threshold <input id="adm-set-thresh" type="range" min="10" max="95" step="5" value="' + Math.round(Number(st.default_triage_threshold || 0.5) * 100) + '"> <output id="adm-set-thresh-out">' + Math.round(Number(st.default_triage_threshold || 0.5) * 100) + '%</output></label>' +
+      '</div>' +
+      '<div class="actions"><button type="button" class="primary" id="adm-save-settings">Save System Settings</button></div>' +
       '</section>';
   } else if (adm.tab === 'audit') {
     bodyHtml +=
       '<section class="card">' +
-        head('Security &amp; Administrative Audit Log', 'Recent sign-ins, registrations, user updates, settings changes, and deletions.') +
-        '<div class="tablewrap" tabindex="0"><table>' +
-          '<thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>' +
-          '<tbody>' +
-            (adm.audit.length
-              ? adm.audit.map((ev) => (
-                  '<tr>' +
-                    '<td class="mono">' + escapeHtml(new Date(ev.created_at).toLocaleString()) + '</td>' +
-                    '<td><strong>' + escapeHtml(ev.actor) + '</strong></td>' +
-                    '<td><span class="badge">' + escapeHtml(ev.action) + '</span></td>' +
-                    '<td>' + escapeHtml(ev.target) + '</td>' +
-                    '<td>' + escapeHtml(ev.detail) + '</td>' +
-                  '</tr>'
-                )).join('')
-              : '<tr><td colspan="5">No audit events recorded yet.</td></tr>') +
-          '</tbody>' +
-        '</table></div>' +
+      head('Security &amp; Administrative Audit Log', 'Recent sign-ins, registrations, user updates, settings changes, and deletions.') +
+      '<div class="tablewrap" tabindex="0"><table>' +
+      '<thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>' +
+      '<tbody>' +
+      (adm.audit.length
+        ? adm.audit.map((ev) => (
+          '<tr>' +
+          '<td class="mono">' + escapeHtml(new Date(ev.created_at).toLocaleString()) + '</td>' +
+          '<td><strong>' + escapeHtml(ev.actor) + '</strong></td>' +
+          '<td><span class="badge">' + escapeHtml(ev.action) + '</span></td>' +
+          '<td>' + escapeHtml(ev.target) + '</td>' +
+          '<td>' + escapeHtml(ev.detail) + '</td>' +
+          '</tr>'
+        )).join('')
+        : '<tr><td colspan="5">No audit events recorded yet.</td></tr>') +
+      '</tbody>' +
+      '</table></div>' +
       '</section>';
   }
 
   return (
     title('Admin Console', 'User access control, global MRI scan supervision, AI pipeline settings, and audit trail.') +
     '<div class="admin-tabs">' +
-      tabs.map(([id, label]) => (
-        '<button type="button" data-adm-tab="' + id + '" class="' + (adm.tab === id ? 'primary' : '') + '">' + escapeHtml(label) + '</button>'
-      )).join('') +
-      '<button type="button" id="adm-refresh">' + (adm.loading ? 'Refreshing…' : '↻ Refresh') + '</button>' +
+    tabs.map(([id, label]) => (
+      '<button type="button" data-adm-tab="' + id + '" class="' + (adm.tab === id ? 'primary' : '') + '">' + escapeHtml(label) + '</button>'
+    )).join('') +
+    '<button type="button" id="adm-refresh">' + (adm.loading ? 'Refreshing…' : '↻ Refresh') + '</button>' +
     '</div>' +
     bodyHtml
   );
@@ -2205,12 +2211,12 @@ document.addEventListener('click', (e) => {
     });
     const runBtn = $('#btn-run-selected');
     if (runBtn && picked) {
-      runBtn.textContent = 'Run "' + (picked.category || picked.name) + '" benchmark';
+      runBtn.textContent = 'Analyze "' + (picked.category || picked.name) + '" Sample';
     }
     return;
   }
   if (btn.hasAttribute('data-run')) {
-    const shouldGoWorkspace = ['upload', 'pipeline', 'history', 'reports', 'assistant'].includes(state.page);
+    const shouldGoWorkspace = !['workspace', 'viewer', 'explain'].includes(state.page);
     runSampleAnalysis(state.activeSampleId, shouldGoWorkspace);
     return;
   }

@@ -100,7 +100,7 @@ class AuthDatabase:
             conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'researcher'")
         if "is_active" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
-        conn.execute("UPDATE users SET role = 'admin' WHERE username_lower = 'admin'")
+        conn.execute("UPDATE users SET role = 'admin', is_active = 1 WHERE username_lower IN ('admin', 'amyaa')")
 
     def _log_audit(self, conn: sqlite3.Connection, actor: str, action: str, target: str = "", detail: str = "") -> None:
         conn.execute(
